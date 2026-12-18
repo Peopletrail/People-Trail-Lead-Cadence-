@@ -91,6 +91,11 @@ header .bar{max-width:1440px;gap:8px}
 .mic.on{background:var(--bad);color:#fff;border-color:var(--bad);animation:micPulse 1.2s infinite}
 @keyframes micPulse{50%{opacity:.6}}
 @media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
+#tourHost{position:fixed;inset:0;z-index:90;pointer-events:none}
+#tourHost .tour-spot{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(4,34,58,.55);outline:3px solid var(--brand2,#9fd45a);transition:top .35s ease,left .35s ease,width .35s ease,height .35s ease}
+#tourHost .tour-card{position:fixed;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.25);pointer-events:auto;transition:top .35s ease,left .35s ease;animation:tourIn .3s ease}
+@keyframes tourIn{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){#tourHost .tour-spot,#tourHost .tour-card{transition:none;animation:none}}
 .grp{display:flex;align-items:baseline;gap:10px;margin:22px 0 4px;padding-bottom:4px;border-bottom:2px solid var(--line)}
 .grp b{font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .grp span{font-size:12px;color:var(--muted)}
@@ -337,6 +342,7 @@ nav button:focus-visible,#subtabs button:focus-visible{outline-offset:-2px}
   <nav id="tabs" aria-label="Main"></nav>
   <div class="spacer"></div>
   <button class="btn sm" data-act="replyBack" title="Log a reply: paste an email (reply, auto-reply or bounce) or find a LinkedIn reply">↩ Log a reply</button>
+  <button class="btn sm" data-act="helpOpen" title="User guide, training deck and guided tours" aria-label="Help">? Help</button>
   <span id="backup" class="small"></span>
   <button class="btn sm primary" data-act="export" title="Download your tracker file (your backup)">Backup ⤓</button>
   <label class="small muted repsel"><span class="hide-sm">Working as</span>
@@ -742,6 +748,8 @@ const DEFAULT_SETTINGS = {
   autoRoll:true,
   rfpEngineUrl:'https://peopletrail801.github.io/People-Trail-RFP-Engine/',
   assistUrl:'https://claude.ai/artifact/PhJSBYxMHAWTuVx1xvgmtM',
+  guideUrl:'https://claude.ai/artifact/6rq5s9PNZXxHFrM23L2tW9',
+  trainingUrl:'https://claude.ai/artifact/VShW2cvY9k23565duWvWLd',
   gmail:{clientId:'823275865946-88gmbqrgpsi73ojj733i5o13tgegg0c4.apps.googleusercontent.com', paceSec:90, dailyMax:60, signature:''},
   inmail:{monthly:50, tier1Min:75000, renewDay:14},
   alerts:{on:false, lead:5, sound:true},
@@ -1104,7 +1112,7 @@ function finishCadence(c, date, at){
 /* Unmarked tasks roll to the next working day by themselves (Settings → Days off; on by default). Only the missed task moves:
    later steps keep their dates. The card shows "moved from [day]"; "I was off" on Today puts them back and shifts the cadence instead.
    Only the browser owner's leads, as with nurture. Call-backs keep their promised time. */
-const APP_BUILD = '2.8.0 · Dec 18, 2026';
+const APP_BUILD = '2.9.0 · Dec 18, 2026';
 const autoRep = () => DB.settings.homeRep || (DB.settings.currentRep!=='all' ? DB.settings.currentRep : '');
 function autoRoll(){
   const me=DB.settings.homeRep || (DB.settings.currentRep!=='all' ? DB.settings.currentRep : ''); if (!me || DB.settings.autoRoll===false) return;
@@ -1869,6 +1877,71 @@ function renderRecap(host){ host.innerHTML = `<div class="modal-back" data-act="
     <p class="small muted" style="margin-top:0">This week so far, from what's logged here. Edit it if you like, then copy it into an email or Slack.</p>
     <textarea id="recapText" rows="14" style="width:100%;font:inherit">${esc(recapText())}</textarea>
     <div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" data-act="recapCopy">Copy</button><button class="btn" data-act="closeModal">Close</button></div></div>`; }
+/* 2.9.0 Help: the user guide, the training deck and the Assist page (claude.ai), plus guided tours of the real screens. */
+function renderHelp(host){ const s=DB.settings, link=(u,l,d)=>u?`<a class="btn" style="justify-content:flex-start;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px" href="${esc(u)}" target="_blank" rel="noopener"><b>${l}</b><span class="small muted">${d}</span></a>`:'';
+  host.innerHTML = `<div class="modal-back" data-act="closeModal"></div><div class="modal" style="width:min(640px,94vw)"><h3 style="margin-top:0">Help</h3>
+    <h4 style="margin:6px 0">Guided tours <span class="small muted" style="font-weight:500">on your own screens, about a minute each</span></h4>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">${Object.entries(TOURS).map(([k,t])=>`<button class="btn" style="justify-content:flex-start;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px" data-act="tourStart" data-tour="${k}"><b>▶ ${esc(t.title)}</b><span class="small muted">${esc(t.blurb)}</span></button>`).join('')}</div>
+    <h4 style="margin:14px 0 6px">Read and learn <span class="small muted" style="font-weight:500">opens on claude.ai</span></h4>
+    <div style="display:grid;gap:8px">${link(s.guideUrl,'User guide','Every screen and rule, with troubleshooting')}${link(s.trainingUrl,'Training deck','13 slides for new reps, with a practice exercise')}${link(s.assistUrl,'Assist page','HubSpot check, discovery calls, research and call prep')}</div>
+    <p class="small muted" style="margin:10px 0 0">The guide, deck and Assist page open for anyone they've been shared with on claude.ai. Version ${esc(APP_BUILD)}.</p>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-act="closeModal">Close</button></div></div>`; }
+const TOURS = {
+  today:{title:'Your day on Today', blurb:'The rings, Next up, the three groups, backup', steps:[
+    {tab:'today', sel:'.tb-rings', title:'Your rings', text:'Calls, emails and LinkedIn against your daily caps, plus the Rule of 100: every touch counts toward 100 a day.'},
+    {tab:'today', sel:'.nextup', title:'Next up', text:'The one task to do right now: a call-back due soon, a contact you connected with, the oldest overdue touch, or a call in its best window. Log it right here.'},
+    {tab:'today', sel:'.grp', title:'Respond, then Work', text:'Respond holds people waiting on you. Work is today\'s cadence: start new contacts, then calls, emails and LinkedIn, top to bottom.'},
+    {tab:'today', sel:'.qcard', title:'Start queue', text:'How many new contacts to start today. Choose who starts filters by tier, source, persona or time zone. Lead supply says when to pull more leads.'},
+    {tab:'today', sel:'#sec-calls', title:'Calls', text:'Sorted by the prospect\'s best calling window, east to west, with direct dials first and known dialer lines last.'},
+    {tab:'today', sel:'#sec-later', title:'Later', text:'Folded away until you tap it: the LinkedIn waiting list, work ahead, renewals, closed-lost follow-ups and research.'},
+    {tab:'today', sel:'[data-act="replyBack"]', title:'Log a reply', text:'Someone answered? Paste an email reply or bounce, or find a LinkedIn reply. The cadence updates to match.'},
+    {tab:'today', sel:'[data-act="export"]', title:'Back up before you leave', text:'Downloads your tracker. The dot turns green once you\'re backed up. Keep the file private: it holds real customer data.'}]},
+  log:{title:'Logging a touch', blurb:'Outcomes, notes, dictation, moving a task', steps:[
+    {tab:'today', sel:'.task .outs', title:'One click per touch', text:'Click what happened: No answer, Left voicemail, Connected, Sent. The contact moves to its next touch by itself.'},
+    {tab:'today', sel:'.task select.moreOut', title:'More outcomes', text:'Everything else lives here: wrong number, business dialer, not interested, referral, away until a date and more.'},
+    {tab:'today', sel:'.task .qnote', title:'Notes and dictation', text:'Type a note before you click the outcome and it\'s saved with it. Tap the mic to speak it instead.'},
+    {tab:'today', sel:'.task [data-act="defer"]', title:'Do tomorrow', text:'Moves just this touch to the next working day. The rest of the cadence keeps its dates.'},
+    {tab:'today', sel:'.task .name', title:'The contact card', text:'Click a name to open the card: its timeline of every touch and note, call prep, and Undo last touch.'}]},
+  leads:{title:'Leads and imports', blurb:'Saved views, importing, the Assist results', steps:[
+    {tab:'leads', sel:'.leadviews', title:'Saved views', text:'Eight common views as buttons. More views lists the rest that have contacts, like Email to check and HQ line only.'},
+    {tab:'import', sel:'#tab-import-types, .card', title:'Import leads', text:'Pick ZoomInfo (or another list), upload the file and check the preview. It counts HQ-only leads and emails to check before you import.'},
+    {tab:'import', sel:'#assistIn', title:'Assist results', text:'The file from the Assist page goes here: HubSpot matches are held, discovery calls are booked and research shows on the cards.'}]},
+  kpi:{title:'KPIs and the weekly recap', blurb:'The two views, dead dials, your recap', steps:[
+    {tab:'kpi', sel:'.kpitabs', title:'Two views', text:'This week answers "am I on track?". Deep dive answers "why?".'},
+    {tab:'kpi', sel:'.grid.stats', title:'The cards', text:'Each card has an 8-week trend. Watch Dead dials: over 25% means the list needs direct dials.'},
+    {tab:'kpi', sel:'[data-act="recapOpen"]', title:'Weekly recap', text:'A summary of your week to copy for your manager. Check it, then paste it into an email or Slack.'}]},
+};
+const TOUR={on:false};
+function tourStart(k){ const t=TOURS[k]; if (!t) return; Object.assign(TOUR,{on:true, k, i:0}); DB.settings.tourSeen=DB.settings.tourSeen||todayStr(); save(); tourShow(); }
+function tourEnd(){ TOUR.on=false; const h=document.getElementById('tourHost'); if (h) h.remove(); render(); }
+function tourShow(){ const t=TOURS[TOUR.k], st=t.steps[TOUR.i]; if (!st) return tourEnd();
+  if (st.tab && UI.tab!==st.tab){ UI.tab=st.tab; render(); }
+  requestAnimationFrame(()=>tourPlace(true)); }
+function tourTarget(st){ for (const s of st.sel.split(',')){ const el=[...document.querySelectorAll(s.trim())].find(e=>e.offsetParent!==null || getComputedStyle(e).position==='fixed'); if (el) return el; } return null; }
+function tourPlace(scroll){ if (!TOUR.on) return; const t=TOURS[TOUR.k], st=t.steps[TOUR.i], n=t.steps.length;
+  let host=document.getElementById('tourHost'); if (!host){ host=document.createElement('div'); host.id='tourHost'; host.innerHTML='<div class="tour-spot"></div><div class="tour-card" role="dialog" aria-live="polite"></div>'; document.body.appendChild(host); }
+  const el=tourTarget(st), spot=host.querySelector('.tour-spot'), card=host.querySelector('.tour-card');
+  if (el && scroll){ const r0=el.getBoundingClientRect(), beh=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+    if (innerWidth<=640){ if (r0.top<60 || r0.top+Math.min(r0.height,200)>innerHeight*0.5) scrollTo({top:Math.max(0, scrollY+r0.top-70), behavior:beh}); }
+    else if (r0.top<80 || r0.bottom>innerHeight-40) el.scrollIntoView({block:'center', behavior:beh}); }
+  const missing = !el;
+  card.innerHTML=`<div class="small muted">${esc(t.title)} · ${TOUR.i+1} of ${n}</div><h4 style="margin:4px 0 6px">${esc(st.title)}</h4><p style="margin:0">${esc(st.text)}</p>${missing?'<p class="small muted" style="margin:6px 0 0">(Nothing to point at right now: this shows up once you have tasks here.)</p>':''}
+    <div style="display:flex;gap:8px;margin-top:12px;align-items:center"><button class="btn sm" data-tour="skip">End tour</button><span style="flex:1"></span>${TOUR.i?'<button class="btn sm" data-tour="back">Back</button>':''}<button class="btn sm primary" data-tour="next">${TOUR.i===n-1?'Done':'Next'}</button></div>`;
+  const place=()=>{ if (!TOUR.on) return; const r=el?el.getBoundingClientRect():null, pad=6, W=innerWidth, H=innerHeight, phone=W<=640;
+    if (r){ Object.assign(spot.style,{display:'block', top:(r.top-pad)+'px', left:(r.left-pad)+'px', width:(r.width+2*pad)+'px', height:(Math.min(r.height,H-40)+2*pad)+'px'}); }
+    else Object.assign(spot.style,{display:'block', top:(H/2)+'px', left:(W/2)+'px', width:'0px', height:'0px'});
+    const cw=Math.min(380, W-24); card.style.width=cw+'px';
+    if (phone){ if (r && r.top>H*0.45) Object.assign(card.style,{left:'12px', top:'12px', bottom:'auto'}); else Object.assign(card.style,{left:'12px', top:'auto', bottom:'calc(84px + env(safe-area-inset-bottom))'}); return; }
+    const ch=card.offsetHeight||180; let top, left;
+    if (r && r.bottom+ch+16<H) top=r.bottom+14; else if (r && r.top-ch-16>0) top=r.top-ch-14; else top=Math.max(12,(H-ch)/2);
+    left = r ? Math.min(Math.max(12, r.left), W-cw-12) : (W-cw)/2;
+    Object.assign(card.style,{left:left+'px', top:top+'px', bottom:'auto'}); };
+  place(); clearTimeout(tourPlace.t); clearTimeout(tourPlace.t2); tourPlace.t=setTimeout(place, 380); tourPlace.t2=setTimeout(place, 1000);
+  card.querySelector('[data-tour="next"]').focus({preventScroll:true}); }
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-tour]'); if (!b || !TOUR.on || !b.closest('#tourHost')) return; e.stopPropagation(); const a=b.dataset.tour, n=TOURS[TOUR.k].steps.length;
+  if (a==='skip') return tourEnd(); if (a==='back'){ TOUR.i=Math.max(0,TOUR.i-1); return tourShow(); } TOUR.i++; if (TOUR.i>=n) return tourEnd(); tourShow(); }, true);
+document.addEventListener('keydown', e=>{ if (!TOUR.on) return; if (['Escape','ArrowRight','ArrowLeft','Enter'].includes(e.key)){ e.preventDefault(); e.stopImmediatePropagation(); if (e.key==='Escape') return tourEnd(); if (e.key==='ArrowLeft'){ TOUR.i=Math.max(0,TOUR.i-1); return tourShow(); } TOUR.i++; if (TOUR.i>=TOURS[TOUR.k].steps.length) return tourEnd(); tourShow(); } }, true);
+addEventListener('resize', ()=>TOUR.on && tourPlace(false)); addEventListener('scroll', ()=>TOUR.on && tourPlace(false), true);
 function renderLiBack(host){
   const q=UI.liBackQ||'', hits = q.trim().length>=2 ? findContacts(q).filter(x=>x.status!=='Do not contact').slice(0,8) : [];
   host.innerHTML = `<div class="modal-back" data-act="closeModal"></div><div class="modal" style="width:min(600px,94vw)">${replyTabs('li')}<h3 style="margin-top:0">Got a LinkedIn reply?</h3>
@@ -2392,7 +2465,7 @@ function readConfig(wb){
 }
 /* Shared = team playbook (scripts, cadence, personas, windows, scoring). Personal = your schedule, caps, rates.
    A teammate's tracker only brings the shared part; your own backup brings both. Your rep name and phone never change. */
-const SHARED_SET = ['windows','mid','address','optOut','maxPerCompany','spend','winback','hubspot','sprint','spacing'], PERSONAL_SET = ['caps','rates','connectRate','goals','daysOff','alerts','homeRep','sigOn','autoRoll','inmail','emailScoreMin'];
+const SHARED_SET = ['windows','mid','address','optOut','maxPerCompany','spend','winback','hubspot','sprint','spacing'], PERSONAL_SET = ['caps','rates','connectRate','goals','daysOff','alerts','homeRep','sigOn','autoRoll','inmail','emailScoreMin','tourSeen'];
 const sharedPart = (custom, settings) => JSON.stringify({sc:custom?.scripts||{}, tr:custom?.tracks||{}, pe:custom?.personas||{}, st:SHARED_SET.map(k=>settings?.[k])});
 const isPlaceholderRep = n => !String(n||'').trim() || /^rep \d+$/i.test(String(n).trim());
 function mergeReps(incoming){
@@ -2758,6 +2831,7 @@ function renderToday(){
     if (research.length) items.push(`<button class="chipbtn" data-act="jump" data-target="sec-research">Research: missing phone or email <b>${research.length}</b></button>`);
     const sw=typeof swapReminder==='function'?swapReminder():''; if (sw) items.push(sw);
     if (items.length) h += `<div class="attn"><span class="small muted">Needs attention</span>${items.join('')}</div>`; }
+  if (!DB.settings.tourSeen && !all) h += `<div class="banner" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--chip);color:var(--ink)"><span><b>New here, or new in 2.9?</b> Take the 1-minute tour of Today.</span><button class="btn sm primary" data-act="tourStart" data-tour="today">Start the tour</button><button class="btn sm" data-act="helpOpen">All help</button><button class="btn sm" data-act="tourDismiss">Not now</button></div>`;
   h += dayOffBar(m);
   const q0=h.length, cap=callBlockCap(), mixTxt=Object.entries(q.mix).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${v} ${k}`).join(' · ');
   h += `<div class="card qcard"><div class="qrow"><div><b>Start queue</b> <span class="muted">${q.waiting.length} waiting${q.waiting.length&&mixTxt?` <span class="small">(${esc(mixTxt)})</span>`:''}${q.waiting.length-q.readyCount>0?` (${q.waiting.length-q.readyCount} held: company has ${q.max} active)`:''}${q.inHs?` · <span class="tag small" title="Already in HubSpot, so held out of the queue">${q.inHs} already in HubSpot</span>`:''} · room today</span> <b>${rec.today}</b>${rec.emailOver?` <span class="tag warn small" title="Trim email steps on the Cadence tab">over email cap</span>`:''}</div>
@@ -3472,7 +3546,9 @@ function renderSettingsBody(){
       <p class="small muted" style="grid-column:1/-1;margin:0">Account size = estimated annual checks × average revenue per check. <span class="band band-prime">Prime</span> ${money(s.spend.primeMin)}–${money(s.spend.primeMax)} a year · <span class="band band-rfp">RFP</span> above ${money(s.spend.primeMax)} · <span class="band band-small">Small</span> below ${money(s.spend.primeMin)}. At $${s.spend.pricePerCheck} a check, prime is about ${Math.ceil(s.spend.primeMin/(s.spend.pricePerCheck||1)).toLocaleString()}–${Math.floor(s.spend.primeMax/(s.spend.pricePerCheck||1)).toLocaleString()} hires a year. When a lead has no estimated annual hires, the app estimates them from employees × the industry's annual hiring rate (BLS JOLTS benchmarks); those show an asterisk.</p></div></div>
   <div class="card" style="margin-top:12px"><h3 style="margin-top:0">RFP Engine</h3><p class="small muted" style="margin-top:0">Where <b>Send to RFP Engine</b> opens. Shared with your teammate through the tracker.</p>
     <div class="fields"><label style="grid-column:1/-1">RFP Engine address<input type="text" data-set="rfpEngineUrl" value="${esc(s.rfpEngineUrl||'')}" placeholder="https://peopletrail801.github.io/People-Trail-RFP-Engine/"></label>
-      <label style="grid-column:1/-1">Assist page address (claude.ai, for HubSpot and AI)<input type="text" data-set="assistUrl" value="${esc(s.assistUrl||'')}" placeholder="https://claude.ai/artifact/..."></label></div></div>
+      <label style="grid-column:1/-1">Assist page address (claude.ai, for HubSpot and AI)<input type="text" data-set="assistUrl" value="${esc(s.assistUrl||'')}" placeholder="https://claude.ai/artifact/..."></label>
+      <label style="grid-column:1/-1">User guide address (Help)<input type="text" data-set="guideUrl" value="${esc(s.guideUrl||'')}"></label>
+      <label style="grid-column:1/-1">Training deck address (Help)<input type="text" data-set="trainingUrl" value="${esc(s.trainingUrl||'')}"></label></div></div>
   <div class="card" style="margin-top:12px"><h3 style="margin-top:0">Gmail sending</h3><p class="small muted" style="margin-top:0">Send today's emails straight from your Gmail with <b>Review &amp; send from Gmail</b> on Today. Your Google Workspace admin sets this up once: a Google Cloud project with the Gmail API on, an <b>Internal</b> OAuth consent screen, and a <b>Web</b> OAuth client ID whose authorized JavaScript origin is this page's address (<code>${esc(location.origin)}</code>) and whose only permission is <code>gmail.send</code> (send, no reading). The client ID isn't a secret and is shared with your teammate through the tracker; each of you signs in with your own Google account, and the sign-in lasts about an hour in this tab.</p>
     <div class="fields"><label style="grid-column:1/-1">OAuth client ID (from your admin)<input type="text" data-gcfg="clientId" value="${esc((s.gmail||{}).clientId||'')}" placeholder="1234567890-abc123.apps.googleusercontent.com"></label>
       <label>Seconds between emails<input type="number" min="0" max="900" data-gcfg="paceSec" value="${(s.gmail||{}).paceSec??90}"></label><label>Most emails a day from the tracker<input type="number" min="0" max="500" data-gcfg="dailyMax" value="${(s.gmail||{}).dailyMax??60}"></label></div>
@@ -4011,6 +4087,7 @@ function renderModal(){
   if (m && m.type==='emailBack') return renderEmailBack(host);
   if (m && m.type==='liBack') return renderLiBack(host);
   if (m && m.type==='recap') return renderRecap(host);
+  if (m && m.type==='help') return renderHelp(host);
   if (m && m.type==='liReply') return renderLiReply(host, m);
   if (m && m.type==='liInfo') return renderLiInfo(host, m);
   if (m && m.type==='addLead') return renderAddLead(host);
@@ -4561,6 +4638,9 @@ document.addEventListener('click', e=>{
     case 'focusCh': UI.focus={i:0, ch:el.dataset.ch}; render(); break;
     case 'scriptLib': UI.scriptLib=el.dataset.lib; render(); break;
     case 'dictate': dictate(el); break;
+    case 'helpOpen': UI.modal={type:'help'}; renderModal(); break;
+    case 'tourStart': UI.modal=null; renderModal(); tourStart(el.dataset.tour); break;
+    case 'tourDismiss': DB.settings.tourSeen=todayStr(); save(); render(); break;
     case 'recapOpen': UI.modal={type:'recap'}; renderModal(); break;
     case 'recapCopy': { const t=$('#recapText'); try { navigator.clipboard.writeText(t.value).then(()=>toast('Recap copied'), ()=>{ t.select(); document.execCommand('copy'); toast('Recap copied'); }); } catch(e){ t.select(); document.execCommand('copy'); toast('Recap copied'); } } break;
     case 'setGroup': UI.setGroup=el.dataset.g; render(); break;
