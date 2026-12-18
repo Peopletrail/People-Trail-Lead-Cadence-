@@ -306,6 +306,7 @@ nav button:focus-visible,#subtabs button:focus-visible{outline-offset:-2px}
   <nav id="tabs" aria-label="Main"></nav>
   <div class="spacer"></div>
   <button class="btn sm" data-act="emailBack" title="Paste a reply, auto-reply or bounce">✉ Email back</button>
+  <button class="btn sm" data-act="liBack" title="Log a LinkedIn reply: find the contact, pick what they said">in LinkedIn back</button>
   <span id="backup" class="small"></span>
   <button class="btn sm primary" data-act="export" title="Download your tracker file (your backup)">Backup ⤓</button>
   <label class="small muted repsel"><span class="hide-sm">Working as</span>
@@ -1068,7 +1069,7 @@ function finishCadence(c, date, at){
 /* Unmarked tasks roll to the next working day by themselves (Settings → Days off; on by default). Only the missed task moves:
    later steps keep their dates. The card shows "moved from [day]"; "I was off" on Today puts them back and shifts the cadence instead.
    Only the browser owner's leads, as with nurture. Call-backs keep their promised time. */
-const APP_BUILD = '2.5.0 · Dec 18, 2026';
+const APP_BUILD = '2.5.1 · Dec 18, 2026';
 const autoRep = () => DB.settings.homeRep || (DB.settings.currentRep!=='all' ? DB.settings.currentRep : '');
 function autoRoll(){
   const me=DB.settings.homeRep || (DB.settings.currentRep!=='all' ? DB.settings.currentRep : ''); if (!me || DB.settings.autoRoll===false) return;
@@ -1416,6 +1417,7 @@ function handleLog(c, stepId, out, el){
   if (out==='Away until'){ UI.modal={type:'away', cid:c.id, stepId, note}; return renderModal(); }
   if (out==='Signed elsewhere'){ logOutcome(c, stepId, 'Connected', note); UI.modal={type:'signed', cid:c.id}; return renderModal(); }
   if (out==='Send info, not looking'){ applyOutcome(c, stepId, 'Connected', todayStr(), true); if (note) addNote(c, note, 'Connected'); save(); UI.modal={type:'infoNL', cid:c.id}; return renderModal(); }
+  if (out==='Replied' && (steps(c).find(s=>s.id===stepId)||{}).ch==='linkedin'){ UI.modal={type:'liReply', cid:c.id, stepId}; return renderModal(); }
   if (out==='act:rfpSend'){ UI.modal={type:'rfpSend', cid:c.id, kind:'renewal'}; return renderModal(); }
   if (out==='act:liEdit'){ UI.modal={type:'liEdit', cid:c.id}; return renderModal(); }
   if (out==='act:updEmail'){ UI.modal={type:'updEmail', cid:c.id}; return renderModal(); }
@@ -1655,6 +1657,136 @@ function addReferral(c, o, reason){
   const nc=DB.contacts.find(x=>x.companyKey===c.companyKey && norm(x.name)===norm(name));
   if (nc){ nc.referredBy=c.name; if (nc.status==='Paused'){ nc.status='New'; nc.pauseReason=''; } touch(nc); }
   return ` ${name} added to your queue at the top${nc&&!nc.email?' (no email yet)':''}.`;
+}
+/* ================= LinkedIn replies (Dec 2026) =================
+   DM replies differ from calls: no gatekeeper or voicemail, answers come hours later, and people redirect by name, link a
+   profile or say "email me". Each reply is logged as a LinkedIn response (not an email) with a dated note. */
+const LI_REPLY_TYPES = {
+  interested:{group:'Positive', label:'Interested / wants to talk', hint:'Connected; answer within 1 business hour (a call-back if there\'s a number)'},
+  meeting:{group:'Positive', label:'Booked a meeting', hint:'Discovery booked, then the up-front contract'},
+  info:{group:'Positive', label:'Asked for more info', hint:'Send the overview (DM or email); they stay Connected for the next step'},
+  contact:{group:'Positive', label:'Gave me their email or phone', hint:'Updates the contact; outreach carries on there'},
+  referral:{group:'Redirected', label:'Referred me to someone', hint:'Add the person they named; you can log that you already messaged them'},
+  wrong:{group:'Redirected', label:'Not my area (no name given)', hint:'Not the right person; find who is'},
+  notnow:{group:'Timing', label:'Not right now / reach out later', hint:'Revisit on a date (90 days by default)'},
+  signed:{group:'Timing', label:'Just signed / under contract', hint:'Back 90 days before their renewal'},
+  notint:{group:'No', label:'Not interested', hint:'Revisit in 6 months'},
+  happy:{group:'No', label:'Happy with our provider', hint:'Provider saved; revisit in 6 months'},
+  optout:{group:'No', label:'Stop messaging me', hint:'Do not contact'},
+  left:{group:'Other', label:'Left the company / changed roles', hint:'Opens Contact left: who replaced them'},
+};
+function detectLiReply(text){
+  const raw=String(text||''), s=raw.toLowerCase(), em=(raw.match(/[\w.+'-]+@[\w-]+(\.[\w-]+)+/)||[''])[0].replace(/[.,;]+$/,''), ph=(raw.match(/(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}/)||[''])[0];
+  const nm=(raw.match(/(?:reach out to|talk to|speak (?:to|with)|connect with|contact|ask|email|message|try)\s+(?:our\s+[\w ]{0,30}?,?\s*)?([A-Z][a-z'’-]+(?:\s+[A-Z][a-z'’-]+){1,2})/)||[])[1]||'';
+  const out=t=>({type:t, email:em, phone:ph, name:nm});
+  if (/stop (messaging|contacting)|don'?t (message|contact)|do not (message|contact)|remove me|unsubscribe|leave me alone/.test(s)) return out('optout');
+  if (/no longer (with|at|employed|work)|i('ve| have) (left|moved on)|left (the company|[a-z]+ (in|last))|new (role|position|company)|not (with|at) .{0,30} anymore|changed (roles|jobs)/.test(s)) return out('left');
+  if (/calendar (invite|link)|booked|let'?s meet|scheduled|see you (on|then)|(works|work) for me|sent (you )?an invite/.test(s)) return out('meeting');
+  if (nm && /reach out to|talk to|speak (to|with)|connect with|contact|handles|is the (right )?(person|one)|in charge of|point of contact|\bpoc\b|owns (that|this)/.test(s)) return out('referral');
+  if (/not (the right|the best) person|not my (area|department|wheelhouse)|i don'?t handle|someone else handles|wrong person|not involved/.test(s)) return nm ? out('referral') : out('wrong');
+  if (/just signed|under contract|locked in|contract (runs|is up|ends|until|through)|signed (a|with)|multi-?year/.test(s)) return out('signed');
+  if (/happy with (our|the|who)|we (use|have|work with|already use) [a-z]|already have (a|an) (provider|vendor|partner)|all set with/.test(s)) return out('happy');
+  if (/not interested|no interest|no thanks|no, thank|not a fit|pass on this|not for us/.test(s)) return out('notint');
+  if (/not (right )?now|maybe later|next (quarter|year)|reach (back )?out (in|after|later)|check back|circle back|bad time|busy (season|right now)|after (the )?(holidays|new year|renewal)/.test(s)) return out('notnow');
+  if (em || ph || /email me|e-mail me|call me|my (email|number|cell)/.test(s)) return out('contact');
+  if (/send (me )?(some |more )?(info|information|details|a deck|an overview|something|pricing)|more (info|information|details)|learn more|what do you (offer|do)/.test(s)) return out('info');
+  return out('interested');
+}
+function liReplyTouch(c, stepId, outcome){
+  const today=todayStr(); let t=null;
+  if (c.liWait){ t=[...(c.touches||[])].reverse().find(x=>x.step===c.liWait.step) || null; c.liWait=null; }
+  if (!t && stepId && pendingSteps(c).some(s=>s.id===stepId)){ applyOutcome(c, stepId, 'Replied', today, true); t=[...(c.touches||[])].reverse().find(x=>x.step===stepId); }
+  if (!t){ t={step:'lireply-'+uid(), ch:'linkedin', label:'LinkedIn reply', date:today, outcome, at:new Date().toISOString()}; (c.touches ||= []).push(t); }
+  t.outcome=outcome; t.replyDate=today; t.liReply=true; markInmailReply(c); c.liState='Connected'; c.liSince=c.liSince||today; return t;
+}
+function applyLiReply(c, type, o){
+  const today=todayStr(), co=company(c), note=String(o.note||'').trim(), said=String(o.said||'').trim();
+  const outcome = type==='meeting' ? 'Meeting booked' : type==='optout' ? 'Opted out' : ['notint','happy'].includes(type) ? 'Not interested' : 'Replied';
+  liReplyTouch(c, o.stepId, outcome); let msg='', next=null;
+  if (type==='interested'){ c.status='Connected'; c.cycle=null; pauseColleagues(c, `Colleague ${c.name} replied on LinkedIn`);
+    if (hasUsablePhone(c) && !c.noPhone){ const now=new Date(), h=now.getHours()+now.getMinutes()/60, same=nextBiz(today)===today && h+1<=16.5, d=same?today:nextBiz(addDays(today,1)), tm=same?fmt24(Math.ceil((h+1)*4)/4):'09:00';
+      scheduleRecall(c, d, tm, 'Replied interested on LinkedIn: get back to them within 1 business hour', 'them', 1); msg=`${c.name} moved to Connected. Call-back set for ${same?'within the hour':prettyDate(d)+' at 9am'}; or reply in LinkedIn.`; }
+    else msg=`${c.name} moved to Connected. No usable phone: reply in LinkedIn within the hour and set the next step.`; }
+  else if (type==='meeting'){ c.status='Discovery booked'; c.discoveryDate=today; c.cycle=null; pauseColleagues(c, `Colleague ${c.name} booked discovery`); msg=`Discovery booked with ${c.name}.`; next={type:'ufc', cid:c.id}; }
+  else if (type==='info'){ c.status='Connected'; c.cycle=null; pauseColleagues(c, `Colleague ${c.name} replied on LinkedIn`); msg=`${c.name} asked for more info: send the overview, then set the next step under Connected.`; next={type:'liInfo', cid:c.id}; }
+  else if (type==='contact'){ const e=String(o.email||'').trim().toLowerCase(), p=String(o.phone||'').trim(), got=[];
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e!==c.email){ if (c.email) addNote(c, `old email ${c.email}`, 'Email'); c.email=e; c.emailBad=false; c.noEmail=false; got.push('email'); }
+    if (digits(p)>=7){ c.directPhone=p; c.phoneBad=false; c.noPhone=false; c.intlPhone=false; got.push('phone'); }
+    msg = got.length ? `${c.name}: ${got.join(' and ')} saved. Their cadence carries on and now uses it.` : `${c.name}: nothing saved (no valid email or phone typed).`; }
+  else if (type==='referral'){ const nn=String(o.newName||'').trim();
+    if (!nn){ c.status='Unqualified'; c.unqualReason='Not the right person'; c.cycle=null; msg=`${c.name}: not the right person. Add who is with + Add lead when you know.`; }
+    else { c.status='Unqualified'; c.unqualReason=`Referred to ${nn}`; c.cycle=null; const p=nn.split(/\s+/), url=String(o.newLi||'').trim();
+      commitRecords([{name:nn, first:p[0], last:p.slice(1).join(' '), title:String(o.newTitle||'').trim(), email:String(o.newEmail||'').trim().toLowerCase(), directPhone:'', businessPhone:c.businessPhone||'', linkedin:/linkedin\.com/i.test(url)?url:'', liKnown:/linkedin\.com/i.test(url),
+        company:co.name, state:co.state, city:co.city||'', employees:co.employees, annualHires:co.annualHires, industry:co.industry||'', notes:`Referred by ${c.name} on LinkedIn (${prettyDate(today)})`}], c.owner, c.source==='Closed lost'?'Old lead':'Referral');
+      const nc=DB.contacts.find(x=>x.companyKey===c.companyKey && norm(x.name)===norm(nn));
+      if (nc){ nc.referredBy=c.name; if (/linkedin\.com/i.test(url)){ nc.linkedin=url; nc.liKnown=true; } if (nc.status==='Paused'){ nc.status='New'; nc.pauseReason=''; }
+        const mode=o.mode||'messaged';
+        if (mode!=='queue' && ['New','Nurture','Unqualified'].includes(nc.status)){ startCadence(nc, today);
+          if (mode==='messaged'){ const st=steps(nc).find(s=>s.ch==='linkedin'); if (st){ applyOutcome(nc, st.id, 'Message sent', today, true); const tt=nc.touches[nc.touches.length-1]; if (tt) tt.note=`Messaged on LinkedIn; referred by ${c.name}`; } msg=`${nn} added with their LinkedIn message logged (on the waiting list); referral cadence started.`; }
+          else msg=`${nn} added; referral cadence starts today.`; }
+        else msg = nc.status==='New' ? `${nn} added at the top of the start queue.` : `${nn} is already ${nc.status==='Attempting'?'in a cadence':nc.status}.`;
+        touch(nc); }
+      msg=`${c.name}: referred you to ${nn}. `+msg; } }
+  else if (type==='wrong'){ c.status='Unqualified'; c.unqualReason='Not the right person'; c.cycle=null; msg=`${c.name}: not the right person. Look for who handles HR or screening at ${co.name} (+ Add lead).`; }
+  else if (type==='notnow'){ c.status='Nurture'; c.cycle=null; c.revisitDate=isValidYmd(o.revisit)&&o.revisit>today?o.revisit:addDays(today,90); msg=`Cadence stopped. ${c.name} comes back ${prettyDate(c.revisitDate)}.`; }
+  else if (type==='signed'){ const ren=isValidYmd(o.renewal)?o.renewal:addDays(today,365), back=nextBiz(addDays(ren,-90)<addDays(today,30)?addDays(today,30):addDays(ren,-90)), prov=String(o.provider||'').trim();
+    if (prov) co.provider=prov; co.renewalDate=ren; c.status='Nurture'; c.cycle=null; c.revisitDate=back; c.signedElsewhere={provider:prov, date:today, renewal:ren};
+    let k=0; for (const x of DB.contacts) if (x!==c && x.companyKey===c.companyKey && ['Paused','Attempting','New'].includes(x.status)){ x.status='Nurture'; x.revisitDate=back; x.cycle=null; x.pauseReason=''; touch(x); k++; }
+    msg=`${co.name}: under contract${prov?' with '+prov:''}. Back on ${prettyDate(back)}, 90 days before renewal${isValidYmd(o.renewal)?'':' (12-month contract assumed)'}${k?`; ${k} colleague${k===1?'':'s'} too`:''}.`; }
+  else if (type==='notint' || type==='happy'){ const prov=String(o.provider||'').trim(); if (type==='happy' && prov) co.provider=prov; c.status='Nurture'; c.cycle=null; c.revisitDate=isValidYmd(o.revisit)&&o.revisit>today?o.revisit:addDays(today,180); msg=`${c.name}: ${type==='happy'?'happy with '+(prov||'their provider'):'not interested'}. Cadence stopped; back ${prettyDate(c.revisitDate)}.`; }
+  else if (type==='optout'){ c.status='Do not contact'; c.cycle=null; msg=`${c.name} marked do not contact.`; }
+  else if (type==='left'){ msg=`Tell the app who replaced ${c.name}.`; next={type:'left', cid:c.id, stepId:'', note: said.slice(0,200)}; }
+  addNote(c, `replied: ${LI_REPLY_TYPES[type]?.label||type}${note?'. '+note:''}${said?` — "${said.slice(0,240)}${said.length>240?'…':''}"`:''}`, 'LinkedIn');
+  touch(c); save(); return {msg, next};
+}
+function renderLiReply(host, m){
+  const c=DB.contacts.find(x=>x.id===m.cid); if (!c){ UI.modal=null; return; } const det=m.det||{type:'interested'}, groups={}, w=c.liWait;
+  for (const [k,v] of Object.entries(LI_REPLY_TYPES)) (groups[v.group] ||= []).push([k,v]);
+  host.innerHTML = `<div class="modal-back" data-act="closeModal"></div><div class="modal" style="width:min(620px,94vw)">
+    <h3 style="margin-top:0">LinkedIn reply · ${esc(c.name)}</h3>
+    <p class="small muted" style="margin-top:0">${esc(company(c).name)}${c.title?' · '+esc(c.title):''} · ${w?`answering their ${esc(w.label.split(':')[0])} (sent ${esc(prettyDate(w.date))})`:'no message on the waiting list'}</p>
+    <label class="small">What they wrote (optional: paste it and the app picks the answer)<textarea id="lrText" rows="3" style="width:100%;margin-top:4px" placeholder="Paste their message">${esc(m.said||'')}</textarea></label>
+    <div style="margin:4px 0 6px"><button class="btn sm" data-act="lrDetect">Read it</button>${m.det?' <span class="tag good">Picked from what they wrote: check it</span>':''}</div>
+    ${Object.entries(groups).map(([g,items])=>`<div class="small muted" style="font-weight:700;margin:8px 0 4px">${g}</div><div style="display:flex;flex-direction:column;gap:5px">${items.map(([k,v])=>`<label class="chk" style="align-items:flex-start"><input type="radio" name="lrType" value="${k}" ${det.type===k?'checked':''}> <span><b>${esc(v.label)}</b> <span class="small muted">${esc(v.hint)}</span></span></label>`).join('')}</div>`).join('')}
+    <div class="fields" style="margin-top:12px">
+      <label data-lr="contact referral">Email<input type="text" id="lrEmail" value="${esc(det.type==='contact'||det.type==='referral'?det.email||'':'')}" placeholder="name@company.com"></label>
+      <label data-lr="contact">Phone<input type="text" id="lrPhone" value="${esc(det.phone||'')}"></label>
+      <label data-lr="referral">Person they named<input type="text" id="lrName" value="${esc(det.name||'')}" placeholder="First Last"></label>
+      <label data-lr="referral">Their title<input type="text" id="lrTitle" placeholder="e.g. HR Manager"></label>
+      <label data-lr="referral" style="grid-column:1/-1">Their LinkedIn profile<input type="text" id="lrLi" placeholder="https://www.linkedin.com/in/…"></label>
+      <div data-lr="referral" style="grid-column:1/-1"><label class="chk"><input type="radio" name="lrMode" value="messaged" checked> I already messaged them on LinkedIn (start their referral cadence with that message logged)</label><label class="chk"><input type="radio" name="lrMode" value="start"> Start their cadence today</label><label class="chk"><input type="radio" name="lrMode" value="queue"> Put them at the top of the start queue</label></div>
+      <label data-lr="notnow notint happy">Revisit on<input type="date" id="lrRevisit" value="${addDays(todayStr(), det.type==='notnow'?90:180)}"></label>
+      <label data-lr="signed happy">Their provider<input type="text" id="lrProv" value="${esc(company(c).provider||'')}"></label>
+      <label data-lr="signed">Renewal date (if they said)<input type="date" id="lrRen" value=""></label>
+      <label style="grid-column:1/-1">Note (saved on the contact)<input type="text" id="lrNote" placeholder="e.g. renewal is in March"></label></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn primary" data-act="lrSave">Save</button><button class="btn" data-act="closeModal">Cancel</button></div></div>`;
+  const sync=()=>{ const v=document.querySelector('input[name=lrType]:checked')?.value; document.querySelectorAll('[data-lr]').forEach(el=>el.style.display = el.dataset.lr.split(' ').includes(v)?'':'none');
+    const r=$('#lrRevisit'); if (r && !r.dataset.touched) r.value=addDays(todayStr(), v==='notnow'?90:180); };
+  host.querySelectorAll('input[name=lrType]').forEach(x=>x.addEventListener('change', sync)); $('#lrRevisit')?.addEventListener('input', e=>e.target.dataset.touched='1'); sync();
+}
+function saveLiReply(){
+  const m=UI.modal, c=DB.contacts.find(x=>x.id===m.cid); if (!c) return; const v=id=>($('#'+id)?.value||'').trim(), type=document.querySelector('input[name=lrType]:checked')?.value||'interested';
+  const r=applyLiReply(c, type, {stepId:m.stepId, said:v('lrText'), note:v('lrNote'), email:v('lrEmail'), phone:v('lrPhone'), newName:v('lrName'), newTitle:v('lrTitle'), newEmail:v('lrEmail'), newLi:v('lrLi'),
+    mode:(document.querySelector('input[name=lrMode]:checked')||{}).value, revisit:v('lrRevisit'), provider:v('lrProv'), renewal:v('lrRen')});
+  UI.modal=r.next; render(); renderModal(); toast(r.msg);
+}
+/* "Asked for more info": the overview to paste into a DM or send by email (no pricing, SOP 8) */
+function renderLiInfo(host, m){
+  const c=DB.contacts.find(x=>x.id===m.cid); if (!c){ UI.modal=null; return; }
+  const txt=fill("Thanks for getting back to me, [Prospect]. Quick overview of Peopletrail: most of our background checks come back in about 1.6 business days, candidates can track their own status, and state consent forms and FCRA notices are handled for you. Happy to walk you through it in 15 minutes. What does your week look like?", c);
+  host.innerHTML = `<div class="modal-back" data-act="closeModal"></div><div class="modal">
+    <h3 style="margin-top:0">Send ${esc(c.first||c.name)} the overview</h3><p class="small muted" style="margin-top:0">Reply in the LinkedIn thread, or by email${c.email?' ('+esc(c.email)+')':''}. No pricing (SOP 8). They're under Connected on Today for the next step.</p>
+    <textarea id="liInfoTxt" rows="7" style="width:100%;font:inherit;font-size:13px">${esc(txt)}</textarea>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" data-act="liInfoCopy">Copy for LinkedIn</button>${c.email?`<a class="btn" href="mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent('People Trail: the overview you asked for')}&body=${encodeURIComponent(txt)}" target="_blank" rel="noopener" data-act="liInfoMail">Open in mail app</a>`:''}<a class="btn" href="${esc(linkedinUrl(c))}" target="_blank" rel="noopener">Open LinkedIn</a><button class="btn" data-act="closeModal">Done</button></div></div>`;
+}
+function renderLiBack(host){
+  const q=UI.liBackQ||'', hits = q.trim().length>=2 ? findContacts(q).filter(x=>x.status!=='Do not contact').slice(0,8) : [];
+  host.innerHTML = `<div class="modal-back" data-act="closeModal"></div><div class="modal" style="width:min(600px,94vw)"><h3 style="margin-top:0">Got a LinkedIn reply?</h3>
+    <p class="small muted" style="margin-top:0">Type their name (or paste their message with their name in it), then pick the contact.</p>
+    <input type="text" id="liBackQ" value="${esc(q)}" placeholder="Name, company, or their message" style="width:100%">
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${hits.map(x=>`<button class="btn" style="justify-content:flex-start;text-align:left" data-act="liReplyOpen" data-id="${x.id}"><b>${esc(x.name)}</b>&nbsp;<span class="small muted">${esc(company(x).name)} · ${esc(x.status)}${x.liWait?' · message waiting':''}</span></button>`).join('') || (q.trim().length>=2?'<div class="small muted">No match. Check the spelling, or add them with + Add lead.</div>':'')}</div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-act="closeModal">Cancel</button></div></div>`;
+  const i=$('#liBackQ'); i.focus(); i.setSelectionRange(i.value.length,i.value.length); i.addEventListener('input', e=>{ UI.liBackQ=e.target.value; clearTimeout(renderLiBack.t); renderLiBack.t=setTimeout(()=>renderLiBack(host),180); });
 }
 function applyReply(c, type, o){
   const today=todayStr(), t=lastSentEmail(c);
@@ -3281,14 +3413,16 @@ function kpiAdded(list, from, to){
 }
 /* SOP 9: what we measure weekly. */
 function kpiSop(list, from, to){
-  const inR=d=>d>=from && d<=to; let convo=0, replies=0;
-  for (const c of list) for (const t of allTouches(c)){ if (!inR(t.date)) continue; if (t.ch==='call' && CONVO.has(t.outcome)) convo++; if (t.ch!=='call' && ['Replied','Not interested'].includes(t.outcome)) replies++; }
+  const inR=d=>d>=from && d<=to; let convo=0, replies=0, liRep=0, liMsg=0, emRep=0;
+  for (const c of list) for (const t of allTouches(c)){ if (t.ch==='linkedin' && t.msgNo && inR(t.date)) liMsg++;
+    const d=t.replyDate||t.date; if (!inR(d)) continue; if (t.ch==='call' && CONVO.has(t.outcome)) convo++;
+    if (t.ch!=='call' && ['Replied','Not interested','Meeting booked','Opted out'].includes(t.outcome)){ replies++; if (t.ch==='linkedin') liRep++; else emRep++; } }
   const booked=list.filter(c=>c.discoveryDate && inR(c.discoveryDate));
   const held=booked.filter(c=>c.discHeld==='held').length, noshow=booked.filter(c=>c.discHeld==='noshow').length;
   const touchNo=booked.map(c=>{ const all=allTouches(c).filter(t=>t.outcome!=='Skip' && t.date<=c.discoveryDate).sort((a,b)=>(a.at||a.date).localeCompare(b.at||b.date)); const lastStart=c.startDate||''; return all.filter(t=>!lastStart || t.date>=lastStart).length; }).filter(n=>n>0);
   const buckets={'1–3':0,'4–6':0,'7–9':0,'10–12':0,'13+':0}; for (const n of touchNo){ buckets[n<=3?'1–3':n<=6?'4–6':n<=9?'7–9':n<=12?'10–12':'13+']++; }
   const bo=list.filter(c=>allTouches(c).some(t=>t.outcome==='Brush-off' && inR(t.date))), boBooked=bo.filter(c=>c.discoveryDate && c.discoveryDate>=allTouches(c).filter(t=>t.outcome==='Brush-off').map(t=>t.date).sort()[0]).length;
-  return {convo:convo+replies, convoCalls:convo, replies, booked:booked.length, held, noshow, touchAvg: touchNo.length ? touchNo.reduce((a,b)=>a+b,0)/touchNo.length : 0, buckets, bo:bo.length, boBooked};
+  return {convo:convo+replies, convoCalls:convo, replies, liRep, liMsg, emRep, booked:booked.length, held, noshow, touchAvg: touchNo.length ? touchNo.reduce((a,b)=>a+b,0)/touchNo.length : 0, buckets, bo:bo.length, boBooked};
 }
 function kpiModel(){
   const list=DB.contacts.filter(mine), p=UI.kpi.period, {from,to}=kpiRange(p), days=bizDaysIn(list,from,to);
@@ -3447,7 +3581,8 @@ function renderKpi(){
   const arrow=r=>`<div style="align-self:center;text-align:center;min-width:70px"><span class="small muted">→</span><br><b>${r}</b></div>`;
   if (V==='scorecard'){ const S=m.sop; h += `<h2>SOP measures</h2><p class="small muted" style="margin-top:-4px">SOP 9: activity is the input; conversations and meetings are the result. For the period above.</p>
     <div class="tablewrap"><table><thead><tr><th>Measure</th><th>This period</th><th>Why it matters</th></tr></thead><tbody>
-    <tr><td><b>Conversations</b></td><td>${S.convo} <span class="small muted">(${S.convoCalls} calls incl. brush-offs, ${S.replies} real replies)</span></td><td class="small">Shows whether lists and timing work</td></tr>
+    <tr><td><b>Conversations</b></td><td>${S.convo} <span class="small muted">(${S.convoCalls} calls incl. brush-offs, ${S.emRep} email replies, ${S.liRep} LinkedIn replies)</span></td><td class="small">Shows whether lists and timing work</td></tr>
+    <tr><td><b>LinkedIn DM replies</b></td><td>${S.liRep}${S.liMsg?` <span class="small muted">(${pct(S.liRep,S.liMsg)} of ${S.liMsg} messages sent in the period)</span>`:''}</td><td class="small">Shows whether the LinkedIn messages land</td></tr>
     <tr><td><b>Discovery calls booked</b></td><td>${S.booked}</td><td class="small">The goal of the SOP</td></tr>
     <tr><td><b>Booked-to-held</b></td><td>${S.held+S.noshow ? `${pct(S.held,S.held+S.noshow)} <span class="small muted">(${S.held} held, ${S.noshow} no-show; ${S.booked-S.held-S.noshow} not logged)</span>` : '<span class="muted">log Discovery held / No-show on the contact card</span>'}</td><td class="small">Tests the up-front contract</td></tr>
     <tr><td><b>Touch number a meeting was booked on</b></td><td>${S.touchAvg ? `average ${S.touchAvg.toFixed(1)} · ${Object.entries(S.buckets).filter(([,v])=>v).map(([k,v])=>`${k}: ${v}`).join(', ')}` : '–'}</td><td class="small">Tells us if the 15-day sprint is the right length</td></tr>
@@ -3670,6 +3805,9 @@ function renderModal(){
   const host=$('#modalHost'), m=UI.modal;
   if (m && m.type==='setup') return renderSetup(host);
   if (m && m.type==='emailBack') return renderEmailBack(host);
+  if (m && m.type==='liBack') return renderLiBack(host);
+  if (m && m.type==='liReply') return renderLiReply(host, m);
+  if (m && m.type==='liInfo') return renderLiInfo(host, m);
   if (m && m.type==='addLead') return renderAddLead(host);
   if (m && m.type==='left') return renderLeft(host, m);
   if (m && m.type==='away') return renderAway(host, m);
@@ -4191,12 +4329,17 @@ document.addEventListener('click', e=>{
     case 'dayOffPick': { const D=$('#offPick')?.value; if (!isValidYmd(D) || D<=todayStr()) return toast('Pick a day after today'); if (nextBiz(D)!==D) return toast(`${prettyDate(D)} is already not a working day`);
       const r=shiftForDayOff(D); render(); toast(`${prettyDate(D)} marked as a day off. ${r.steps} touch${r.steps===1?'':'es'} for ${r.people} contact${r.people===1?'':'s'} moved forward a working day.`); } break;
     case 'dismissShift': UI.shiftUndo=null; render(); break;
-    case 'liWait': if (c){ const msg=liRespond(c, el.dataset.out); render(); toast(msg); } break;
+    case 'liWait': if (c){ if (el.dataset.out==='Replied'){ UI.modal={type:'liReply', cid:c.id}; renderModal(); break; } const msg=liRespond(c, el.dataset.out); render(); toast(msg); } break;
     case 'liPosts': if (c){ c.liNoPosts = el.dataset.v==='1'; touch(c); save(); render(); toast(c.liNoPosts ? `${firstName(c)}: no posts, so the connection request doesn't mention one` : `${firstName(c)}: back to the post request`); } break;
     case 'liDisabled': if (c) actLiDisabled(c); break;
     case 'noLi': if (c){ const n=pendingSteps(c).filter(x=>x.ch==='linkedin').length; c.noLi=true; c.liState='No profile'; c.liWait=null; touch(c); save(); render();
       const ems=pendingSteps(c).filter(x=>x.fromLi); toast(`No LinkedIn profile: ${n} LinkedIn touch${n===1?'':'es'} for ${firstName(c)} became email${n===1?'':'s'}${ems.length?' ('+ems.map(x=>'day '+x.day).join(', ')+')':''}. Undo in the contact card.`); } break;
     case 'emailBack': UI.bounceHits=[]; UI.modal={type:'emailBack'}; renderModal(); break;
+    case 'liBack': UI.liBackQ=''; UI.modal={type:'liBack'}; renderModal(); break;
+    case 'liReplyOpen': if (c){ const q=UI.liBackQ||''; const said = q.length>40 ? q : ''; UI.modal={type:'liReply', cid:c.id, said, det: said ? detectLiReply(said) : null}; renderModal(); } break;
+    case 'lrDetect': if (UI.modal && UI.modal.type==='liReply'){ UI.modal.said=$('#lrText').value; UI.modal.det=detectLiReply(UI.modal.said); renderModal(); } break;
+    case 'lrSave': saveLiReply(); break;
+    case 'liInfoCopy': { const t=$('#liInfoTxt')?.value||''; const cc=DB.contacts.find(x=>x.id===UI.modal?.cid); navigator.clipboard?.writeText(t).then(()=>toast('Copied: paste it into the LinkedIn thread'), ()=>toast('Select the text and copy it')); if (cc){ addNote(cc, 'sent the overview on LinkedIn', 'LinkedIn'); save(); } } break;
     case 'fillNow': { const n=fillShortDay(true); capGuard(); render(); if (n) toast(`Started ${n} new lead${n===1?'':'s'} with a call first`); } break;
     case 'fillUndo': { const n=undoFill(); render(); toast(n?`Put ${n} lead${n===1?'':'s'} back in the queue`:'Nothing to undo: those leads have been worked'); } break;
     case 'fillNoteOff': UI.fillNote=null; render(); break;
