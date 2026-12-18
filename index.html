@@ -47,6 +47,7 @@ header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1p
 nav{display:flex;gap:2px;flex-wrap:wrap}
 nav button{background:none;border:0;padding:8px 11px;border-radius:8px;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
 nav button.on{background:var(--brand);color:var(--brand-ink)}
+nav#tabs .ni{display:none}
 .spacer{flex:1}
 main{max-width:1240px;margin:0 auto;padding:16px}
 h2{font-size:15px;margin:22px 0 8px;display:flex;align-items:center;gap:8px}
@@ -84,6 +85,23 @@ header .bar{max-width:1440px;gap:8px}
 .tb-jump{display:flex;gap:6px;flex-wrap:wrap;flex:1}
 .chipbtn.hot{border-color:var(--good);color:var(--good)} .chipbtn.warn{border-color:#e0a100}
 .attn{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+/* 2.7.0 calmer Today */
+.tline .tl{display:flex;gap:8px;align-items:flex-start;padding:3px 0}.tline .tl-i{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:var(--chip);color:var(--ink)}.tline .tl-i.call{background:var(--brand);color:#fff}.tline .tl-i.email{background:var(--link);color:#fff}.tline .tl-i.linkedin{background:var(--brand2);color:#04223a}
+
+.grp{display:flex;align-items:baseline;gap:10px;margin:22px 0 4px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+.grp b{font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.grp span{font-size:12px;color:var(--muted)}
+.nextup{border:2px solid var(--brand);border-radius:14px;padding:10px 12px 2px;margin:0 0 12px;background:var(--panel)}
+.nextup>.nu-h{display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:13px}
+.nextup>.nu-h b{font-family:'Plus Jakarta Sans',sans-serif;text-transform:uppercase;letter-spacing:.08em;font-size:12px;color:var(--brand)}
+.nextup .task{border:none;padding:4px 0 8px;margin:0;background:transparent}
+details.later{margin-top:22px}
+details.later>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:10px;padding:8px 0 4px;border-bottom:2px solid var(--line)}
+details.later>summary::-webkit-details-marker{display:none}
+details.later>summary b{font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+details.later>summary span{font-size:12px;color:var(--muted)}
+details.later>summary::after{content:'Show ▾';margin-left:auto;font-size:12px;color:var(--link)}
+details.later[open]>summary::after{content:'Hide ▴'}
 .qcard{padding:10px 14px}.qrow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.qbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .qrow2{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:6px}
 h2[id]{scroll-margin-top:calc(var(--hdrH,56px) + 80px)}
@@ -170,6 +188,7 @@ details.script summary,details.more summary{cursor:pointer;color:var(--brand);fo
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .chips{display:flex;gap:4px;flex-wrap:wrap}
 .chipbtn{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;color:var(--muted)}
+.chipsel{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:3px 8px;font:inherit;font-size:12px;color:var(--muted);width:auto}
 .chipbtn.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 table{border-collapse:collapse;width:100%}
@@ -208,6 +227,15 @@ tr.blk.passive td{color:var(--muted);background:var(--bg)}
 /* Phones (Dec 2026): nothing wider than the screen, a header that scrolls away, full-screen panels, thumb-sized buttons */
 @media (max-width:640px){
   html,body{overflow-x:hidden}
+  /* 2.7.0 phone: the four areas become a bottom tab bar */
+  nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:1px solid var(--line);display:flex;justify-content:space-around;gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow:visible}
+  nav#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;font-size:11px;border-radius:10px;min-height:48px}
+  nav#tabs button .ni{display:block;font-size:18px;line-height:1}
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  body .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+  .tb-rings{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;width:100%}
+  .tb-rings .tb-meta{grid-column:1/-1}
+  .tb-rings .ring svg{width:36px;height:36px}
   h2{flex-wrap:wrap}
   header{position:static}
   .todaybar{position:static}
@@ -1072,7 +1100,7 @@ function finishCadence(c, date, at){
 /* Unmarked tasks roll to the next working day by themselves (Settings → Days off; on by default). Only the missed task moves:
    later steps keep their dates. The card shows "moved from [day]"; "I was off" on Today puts them back and shifts the cadence instead.
    Only the browser owner's leads, as with nurture. Call-backs keep their promised time. */
-const APP_BUILD = '2.6.0 · Dec 18, 2026';
+const APP_BUILD = '2.7.0 · Dec 18, 2026';
 const autoRep = () => DB.settings.homeRep || (DB.settings.currentRep!=='all' ? DB.settings.currentRep : '');
 function autoRoll(){
   const me=DB.settings.homeRep || (DB.settings.currentRep!=='all' ? DB.settings.currentRep : ''); if (!me || DB.settings.autoRoll===false) return;
@@ -2579,7 +2607,7 @@ const groupOf = t => (GROUPS.find(g=>g[2].includes(t))||GROUPS[0])[0];
 function renderHeader(){
   { const vb=document.querySelector('[data-ver]'); if (vb){ vb.dataset.base ??= vb.title; vb.title=`App version ${APP_BUILD}. ${vb.dataset.base}`; vb.textContent=`SOP 1.1 · v${APP_BUILD.split(' ')[0]}`; } }
   const g=groupOf(UI.tab), G=GROUPS.find(x=>x[0]===g); (UI.lastTab ||= {})[g]=UI.tab;
-  $('#tabs').innerHTML = GROUPS.map(([k,l])=>`<button class="${g===k?'on':''}" data-act="group" data-g="${k}" ${g===k?'aria-current="page"':''}>${l}</button>`).join('');
+  $('#tabs').innerHTML = GROUPS.map(([k,l])=>`<button class="${g===k?'on':''}" data-act="group" data-g="${k}" ${g===k?'aria-current="page"':''}><span class="ni" aria-hidden="true">${({work:'☑',pipeline:'☰',insights:'▤',playbook:'✎'})[k]||'•'}</span>${l}</button>`).join('');
   const subs = G[2].map(k=>{ if (k==='focus'){ const on=UI.tab==='today' && !!UI.focus; return `<button class="${on?'on':''}" data-act="focusOn" ${on?'aria-current="page"':''} title="One task at a time, with keyboard shortcuts">Focus</button>`; }
     const on=UI.tab===k && !(k==='today' && UI.focus); return `<button class="${on?'on':''}" data-act="${k==='today'&&UI.focus?'focusOff':'tab'}" data-tab="${k}" ${on?'aria-current="page"':''}>${TAB_LABEL[k]}</button>`; }).join('');
   const rv = g==='playbook' ? `<label class="chk small muted" title="Show which scripts and rules aren't in the playbook yet. Reps see a small dot instead."><input type="checkbox" data-act="toggleReview" ${DB.settings.showReview?'checked':''}> Show review notes</label>` : '';
@@ -2677,7 +2705,7 @@ function renderToday(){
   const actions100 = DB.contacts.filter(mine).reduce((n,c)=>n+allTouches(c).filter(x=>x.date===m.t && x.outcome!=='Skip').length, 0);
   const emailsToday=DB.contacts.filter(mine).reduce((n,c)=>n+allTouches(c).filter(x=>x.date===m.t && x.ch==='email' && x.outcome!=='Skip' && !String(x.step).startsWith('reply-')).length,0);
   const liToday=DB.contacts.filter(mine).reduce((n,c)=>n+allTouches(c).filter(x=>x.date===m.t && x.ch==='linkedin' && x.outcome!=='Skip').length,0);
-  h += `<div class="todaybar" id="todaybar"><div class="tb-rings">${ringH('Calls',dialsToday,caps.dials,'var(--brand)')}${ringH('Emails',emailsToday,caps.emails,'var(--link)')}${ringH('LinkedIn',liToday,caps.linkedin,'var(--brand2)')}<div class="tb-meta"><b>${done} of ${total}</b> tasks done today<br><span title="SOP 9: about 100 prospecting actions a day (calls, emails, LinkedIn), Hormozi's Rule of 100">${actions100} of 100 actions</span>${tEm.length+late.filter(x=>x.step.ch==='email').length>caps.emails?`<br><span class="tag warn">emails due are over the ${caps.emails} cap</span>`:''}</div></div>
+  h += `<div class="todaybar" id="todaybar"><div class="tb-rings">${ringH('Calls',dialsToday,caps.dials,'var(--brand)')}${ringH('Emails',emailsToday,caps.emails,'var(--link)')}${ringH('LinkedIn',liToday,caps.linkedin,'var(--brand2)')}${ringH('Rule of 100',actions100,100,'var(--good)')}<div class="tb-meta"><b>${done} of ${total}</b> tasks done today<br><span class="small muted" title="SOP 9: about 100 prospecting actions a day (calls, emails, LinkedIn), Hormozi's Rule of 100">Rule of 100: every call, email and LinkedIn touch counts</span>${tEm.length+late.filter(x=>x.step.ch==='email').length>caps.emails?`<br><span class="tag warn">emails due are over the ${caps.emails} cap</span>`:''}</div></div>
     <div class="tb-jump">${jump('sec-recalls','Call-backs',m.recalls.length,'hot')}${jump('sec-connected','Connected',m.connected.length,'hot')}${jump('sec-theycall','Calling you',(m.theyCall||[]).length)}${jump('sec-catchup','Overdue',late.length,'bad')}${jump('sec-calls','Calls',tCalls.length)}${jump('sec-emails','Emails',tEm.length)}${jump('sec-li','LinkedIn',tLi.length)}${jump('sec-liwait','Waiting',waitN)}</div>
     <button class="btn primary sm" data-act="focusOn" ${left-m.recalls.length?'':'disabled'} title="One task at a time, with keyboard shortcuts">Focus mode ▸</button></div>`;
   if (!autoRep()) h += `<div class="banner" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>Whose browser is this?</b> Unmarked tasks and nurture re-contacts only move by themselves for the rep this browser belongs to, and you're working as Both reps.</span>${DB.settings.reps.map(r=>`<button class="btn sm primary" data-act="setHome" data-rep="${r.id}">${esc(r.name)}</button>`).join('')}</div>`;
@@ -2698,17 +2726,21 @@ function renderToday(){
     const sw=typeof swapReminder==='function'?swapReminder():''; if (sw) items.push(sw);
     if (items.length) h += `<div class="attn"><span class="small muted">Needs attention</span>${items.join('')}</div>`; }
   h += dayOffBar(m);
-  const cap=callBlockCap(), mixTxt=Object.entries(q.mix).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${v} ${k}`).join(' · ');
+  const q0=h.length, cap=callBlockCap(), mixTxt=Object.entries(q.mix).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${v} ${k}`).join(' · ');
   h += `<div class="card qcard"><div class="qrow"><div><b>Start queue</b> <span class="muted">${q.waiting.length} waiting${q.waiting.length&&mixTxt?` <span class="small">(${esc(mixTxt)})</span>`:''}${q.waiting.length-q.readyCount>0?` (${q.waiting.length-q.readyCount} held: company has ${q.max} active)`:''}${q.inHs?` · <span class="tag small" title="Already in HubSpot, so held out of the queue">${q.inHs} already in HubSpot</span>`:''} · room today</span> <b>${rec.today}</b>${rec.emailOver?` <span class="tag warn small" title="Trim email steps on the Cadence tab">over email cap</span>`:''}</div>
       <div class="qbtns">${all?'<span class="small muted">Pick one rep to start contacts</span>':`<input type="number" id="startN" min="0" max="50" value="${rec.today}" style="width:64px"><button class="btn primary sm" data-act="startTop" ${q.readyCount&&!weekend?'':'disabled'}>Start top contacts</button>`}<button class="btn sm" data-act="addLead">+ Add lead</button><button class="btn sm" data-act="tab" data-tab="run">Run sheet</button>${(()=>{ if (all || weekend) return ''; const sh=(+caps.dials||0)-callsOnBooks(m.t); if (sh<=0) return ''; const avail=fillPool(DB.settings.currentRep, m.t).length; return avail?`<button class="btn sm primary" data-act="fillNow" title="Start new leads with a call first until today has ${caps.dials} calls">Fill to ${caps.dials} calls (${sh} short)</button>`:''; })()}</div></div>
     ${leadShortHtml(rec)}
     ${queueFilterHtml(q)}
     <div class="qrow2"><div class="zonestrip">${strip}</div><details class="small muted"><summary>Why ${rec.today}?</summary>${rec.ramp?(()=>{ const R=rec.ramp; return `<b>Ramp-up</b> <span class="tag warn small">not in playbook, review</span>: to keep <b>${caps.dials} dials a day</b> over the next ${R.H} business days, the calls already on the books (follow-ups, call-backs${DB.contacts.some(c=>mine(c)&&c.cycle)?', nurture re-contacts':''}${m.t===R.days[0]?' and dials you\'ve logged today':''}) come to about <b>${Math.round(R.bookedDay)} a day</b>, so start <b>${R.startsToday} new contacts today</b> and about ${R.startsDay} a day over the next week (${R.days.slice(0,5).map(d=>`${parseYmd(d).toLocaleDateString('en-US',{weekday:'short'})} ${R.startsBy.get(d)}`).join(', ')}). ${(DB.settings.spacing||'biz')==='cal'?'Days 3 and 5 of the cadence roll weekend dates to Monday, so the plan starts more early in the week and fewer later to keep each day even':'Cadence days count as business days, so new contacts spread their calls evenly across the week'}${R.startedToday?`. You've started ${R.startedToday} today, so <b>${rec.today} more</b>`:''}${R.ready<R.startsToday-R.startedToday?`. Only <b>${R.ready}</b> are ready in the queue (the rest are held by the ${q.max}-per-company limit or the queue is short)`:''}. Each new contact gives about ${rec.e.sprint?rec.e.sprint.call.toFixed(1):rec.callsPer.toFixed(1)} calls in its first week, because some answer early. Once nurture re-contacts are running, about <b>${rec.steady} a day</b> holds the target.<br>Emails at this pace: about <b>${Math.round(R.emailsDay)} a day</b>, and LinkedIn about <b>${Math.round(R.liDay)} a day</b>${R.liDay>caps.linkedin+0.5?` (cap ${caps.linkedin})`:''}, over the next ${R.H} business days${R.emailsDay>caps.emails+0.5?`, over your ${caps.emails}-email cap: the cadence pairs every call step with an email, so more dials mean more emails. Cut email steps on the Cadence tab, or agree a higher cap with your manager`:''}.`; })():`To average <b>${caps.dials} cadence dials a day</b>, start about <b>${rec.steady} new contacts a day</b>. Pick one rep under Working as to see the ramp-up plan.`}${lr.n>=30?` Your live-answer rate so far: ${(lr.rate*100).toFixed(0)}% on ${lr.n} dials.`:''}<br>Your call blocks (${cap.blocks.map(b=>esc(b.label)).join(', ')||'none'}) hold about <b>${cap.dials} dials</b> a day at ${DB.settings.rates.call} an hour.${cap.dials>caps.dials?` To fill them, raise your dial target: <button class="btn sm" data-act="useCallCap" data-n="${cap.dials}">Use ${cap.dials} as my dial target</button> (not in playbook, review: the playbook's block is 30 dials).`:''}</details></div></div>`;
+  const qcardHtml=h.slice(q0); h=h.slice(0,q0);
+  h += nextUpHtml(m, all);
+  { const nR=m.recalls.length+m.connected.length+(m.theyCall||[]).length+m.needEmail.length; if (nR) h += `<div class="grp"><b>Respond</b><span>people waiting on you: ${nR}</span></div>`; }
   if (m.recalls.length){ h += `<h2 id="sec-recalls">Scheduled call-backs <span class="count">${m.recalls.length}</span>${DB.settings.alerts?.on?'<span class="tag good small" title="Alerts before each call-back">🔔 alerts on</span>':'<button class="btn sm" data-act="alertsOn">🔔 Alert me before call-backs</button>'}</h2><p class="small muted" style="margin-top:-4px">Fixed times: these come before everything else. No answer sets one retry for tomorrow at the same time (up to 3 tries).</p>` + m.recalls.map(x=>taskRecall(x,all)).join(''); }
   if (m.connected.length){ h += `<h2 id="sec-connected">Connected: set the next step <span class="count">${m.connected.length}</span></h2>` + m.connected.map(c=>`<div class="task"><div>${who(c,all)}</div><div class="small muted">${lastTouch(c)?`${esc(lastTouch(c).outcome)} on ${prettyDate(lastTouch(c).date)}`:''}</div><div class="outs">
     ${pendingRecalls(c)[0]?`<span class="tag good">Call-back ${prettyDate(pendingRecalls(c)[0].date)} ${fmtHour(hrs(pendingRecalls(c)[0].time))}</span>`:`<button class="btn sm" data-act="newCallback" data-id="${c.id}">Schedule call-back</button>`}<button class="btn sm good" data-act="setStatus" data-id="${c.id}" data-status="Discovery booked">Discovery booked</button><button class="btn sm" data-act="setStatus" data-id="${c.id}" data-status="Nurture">Nurture</button><button class="btn sm" data-act="theyCallOpen" data-id="${c.id}" title="They said they'll call you back">They'll call me</button><button class="btn sm" data-act="signedOpen" data-id="${c.id}" title="They just signed with another provider: come back 90 days before their renewal">Just signed elsewhere</button><button class="btn sm" data-act="inHouse" data-id="${c.id}" title="They run background checks in-house: revisit in 6 months with the in-house script">In-house checks</button><button class="btn sm" data-act="infoNLOpen" data-id="${c.id}" title="They asked for information, aren't in the market for a new provider, and will reach out if needed">Send info · not looking</button><button class="btn sm" data-act="updEmailOpen" data-id="${c.id}" title="They gave you a better email address">Update email</button><button class="btn sm bad" data-act="setStatus" data-id="${c.id}" data-status="Unqualified">Unqualified</button></div></div>`).join(''); }
   if (m.theyCall && m.theyCall.length){ h += `<h2 id="sec-theycall">Waiting for them to call <span class="count">${m.theyCall.length}</span></h2><p class="small muted" style="margin-top:-4px">They said they'd call you back. If they haven't by the date, a call-back to them is on Today that morning.</p>` + m.theyCall.map(c=>`<div class="task"><div>${who(c,all)}</div><div class="small">Said on ${prettyDate(c.theyCall.since)}${c.theyCall.note?`: “${esc(c.theyCall.note)}”`:''}<br><span class="muted">Call them ${prettyDate(c.theyCall.by)} if not</span></div><div class="outs"><button class="btn sm good" data-act="theyCalled" data-id="${c.id}">They called</button><button class="btn sm good" data-act="setStatus" data-id="${c.id}" data-status="Discovery booked">Discovery booked</button></div></div>`).join(''); }
   if (m.needEmail.length){ h += `<h2 id="sec-needemail">Need a new email address <span class="count">${m.needEmail.length}</span></h2><p class="small muted" style="margin-top:-4px">These bounced. Their emails are paused and calls and LinkedIn continue. Add a working address to restart emails.</p><div class="seg">${m.needEmail.map(c=>`<button class="btn sm" data-act="bounceOpen" data-id="${c.id}">${esc(c.name)} · ${esc(company(c).name)}</button>`).join('')}</div>`; }
+  h += `<div class="grp"><b>Work</b><span>today's cadence: ${m.calls.length} call${m.calls.length===1?'':'s'}, ${m.emails.length} email${m.emails.length===1?'':'s'}, ${m.lis.length} LinkedIn</span></div>` + qcardHtml;
   { const rolled=[...m.calls, ...m.emails, ...m.lis].filter(it=>it.due===m.t && it.c.rolled && it.c.rolled[it.step.id]);
     if (rolled.length){ const byDay={}; for (const it of rolled){ const f=it.c.rolled[it.step.id].from; byDay[f]=(byDay[f]||0)+1; }
       h += `<div class="card" style="margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span><b>${rolled.length} unmarked task${rolled.length===1?'':'s'} moved to today</b> and mixed into the lists below, tagged "moved from".</span>${Object.keys(byDay).sort().map(d=>`<span class="tag warn">${prettyDate(d)}: ${byDay[d]}</span><button class="btn sm" data-act="unrollOff" data-date="${d}" title="Put these back and move everyone's remaining touches forward a business day, so the spacing stays right">I was off ${prettyDate(d).split(',')[0]}: shift the cadence instead</button>`).join('')}</div>`; } }
@@ -2725,6 +2757,7 @@ function renderToday(){
   { const im=UI._im=inmailState();
   h += `<h2 id="sec-li">3 · LinkedIn <span class="count">${m.lis.length}</span></h2><div class="card" style="margin:-2px 0 10px;padding:10px 14px">${im.pause?`<b>LinkedIn paused until ${prettyDate(im.pause)}</b> (Settings → LinkedIn InMails) · `:''}<b>InMails this cycle (${prettyDate(im.cycle.start)}–${prettyDate(im.cycle.end)}): ${im.override?`${im.remaining} left (from Sales Navigator)`:`${im.used} of ${im.budget} used · ${im.remaining} left`}</b> · ${im.remaining?`${im.daysLeft} working day${im.daysLeft===1?'':'s'} left · about <b>${im.perDay} a day</b>, ${im.allowToday} more today`:`<b>renews ${prettyDate(im.cycle.renew)}</b>: Tier 1 InMails wait for it`} <button class="btn sm" data-act="imLeft" title="Type what Sales Navigator shows">Set credits left</button>${im.t1due?` · ${im.t1due} kept for Tier 1 message steps still due this month`:''}${im.replied?` · ${im.replied} answered within 90 days (Sales Navigator usually returns those credits; estimate)`:''}<div class="small muted" style="margin-top:4px">Sorted: LinkedIn Tier 1 first, then Tier 2 and 3, best window first within each. Tier 1 ($75K–$150K with email, direct and business phone) gets InMails first; Tier 2 and 3 get no InMails: follow them and save them in Sales Navigator for future marketing campaigns. Anyone who accepted, or has an open profile, gets a free message. <span class="tag warn small">not in playbook, review</span></div></div>`; }
   h += m.lis.length ? m.lis.map(it=>taskLi(it,all)).join('') : `<div class="empty">No LinkedIn touches due.</div>`;
+  const lat0=h.length;
   { const wait=DB.contacts.filter(c=>mine(c) && c.liWait).sort((a,b)=>a.liWait.date.localeCompare(b.liWait.date));
     if (wait.length) h += `<h2 id="sec-liwait">LinkedIn: waiting for response <span class="count">${wait.length}</span></h2><p class="small muted" style="margin-top:-4px">Every LinkedIn message you've sent (1st message or follow-up) waits here until they answer. Their cadence keeps going; log Replied or No response here when you know.</p>` +
       wait.map(c=>{ const d=daysBetween(c.liWait.date, m.t); return `<div class="task ${bandCls(c)}"><div>${who(c,all)}</div><div class="small">${esc(c.liWait.label)}<br><span class="muted">Sent ${prettyDate(c.liWait.date)}</span> <span class="tag ${d>=7?'warn':''}">${d} day${d===1?'':'s'} waiting</span></div>
@@ -2756,7 +2789,31 @@ function renderToday(){
       <div class="outs" style="flex-direction:column;align-items:flex-start"><span class="small muted">Due ${prettyDate(c.revisitDate)}</span><button class="btn sm primary" data-act="startWinback" data-id="${c.id}">${isRfpLoss(c)?'Start RFP check-in':'Start win-back track'}</button><div style="display:flex;gap:6px"><button class="btn sm" data-act="snooze" data-id="${c.id}">Snooze 30 days</button><button class="btn sm" data-act="open" data-id="${c.id}">Details</button></div></div></div>`; }).join(''); }
   if (research.length){ h += `<h2 id="sec-research">Research: missing phone or email <span class="count">${research.length}</span></h2><p class="small muted" style="margin-top:-4px">Contacts waiting in your start queue that can't get every touch yet. Fill these in during the afternoon research block.</p><div class="tablewrap"><table><thead><tr><th>Contact</th><th>Company</th><th>Missing</th><th></th></tr></thead><tbody>${research.map(c=>`<tr><td><span class="name" data-act="open" data-id="${c.id}">${esc(c.name)}</span><br><span class="small muted">${esc(c.title)}</span></td><td>${esc(company(c).name)} ${bandTag(company(c))}</td><td>${[!(c.directPhone||c.businessPhone)&&'<span class="tag warn">phone</span>', !c.email&&'<span class="tag warn">email</span>'].filter(Boolean).join(' ')}</td><td><a class="btn sm" href="${esc(linkedinUrl(c))}" target="_blank" rel="noopener">LinkedIn</a> <button class="btn sm" data-act="open" data-id="${c.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>`; }
   if (m.revisits.length){ h += `<h2 id="sec-revisits">Revisits due <span class="count">${m.revisits.length}</span></h2>` + m.revisits.map(c=>`<div class="task"><div>${who(c,all)}</div><div class="small muted">Finished cadence; revisit was ${prettyDate(c.revisitDate)}</div><div class="outs"><button class="btn sm primary" data-act="reengage" data-id="${c.id}">Start re-engage track</button><button class="btn sm" data-act="snooze" data-id="${c.id}">Snooze 30 days</button></div></div>`).join(''); }
+  { const later=h.slice(lat0); h=h.slice(0,lat0);
+    if (later){ const parts=[...later.matchAll(/<h2 id="sec-[^"]+">([^<]+?)\s*<span class="count">(\d+)<\/span>/g)].map(x=>`${x[1].replace(/:.*$/,'').trim()} ${x[2]}`);
+      h += `<details class="later" id="sec-later" ${UI.laterOpen||UI.ahead?'open':''}><summary><b>Later</b><span>${esc(parts.join(' · '))}</span></summary>${later}</details>`; } }
   return h;
+}
+/* 2.7.0 Next up: the one thing to do now. Call-backs due within 15 minutes, then overdue touches, then a call in its best window,
+   then emails (a batch), then LinkedIn. The task card is the same one as in the list below, so logging works the same way. */
+document.addEventListener('toggle', e=>{ if (e.target && e.target.id==='sec-later') UI.laterOpen=e.target.open; }, true);
+function nextUpHtml(m, all){
+  if (UI.focus) return '';
+  const now=new Date(), mins=now.getHours()*60+now.getMinutes(), t=m.t;
+  const rc=m.recalls.find(r=>{ const [hh,mm]=String(r.time||'0:0').split(':').map(Number); return hh*60+mm-mins<=15; });
+  let body='', why='';
+  if (rc){ why=`call-back at ${fmtHour(hrs(rc.time))}`; body=`<div class="task"><div>${who(rc.c,all)}</div><div class="small">${esc(rc.note||'They asked you to call now')}</div><div class="outs"><button class="btn primary sm" data-act="jump" data-target="sec-recalls">Go to the call-back</button></div></div>`; }
+  else if (m.connected.length){ const c=m.connected[0]; why='connected: set the next step'; body=`<div class="task"><div>${who(c,all)}</div><div class="small muted">You spoke with them. Book the meeting or set a call-back.</div><div class="outs"><button class="btn primary sm" data-act="jump" data-target="sec-connected">Set the next step</button></div></div>`; }
+  else {
+    const late=[...m.calls, ...m.emails, ...m.lis].filter(it=>it.due<t), call=m.calls.find(it=>it.due>=t && it.w && it.w.rank===0), em=m.emails.filter(it=>it.due>=t), li=m.lis.filter(it=>it.due>=t);
+    const it = late[0] || call || null;
+    if (it){ why = it.due<t ? `overdue from ${prettyDate(it.due)}` : `best calling window now (${esc(it.w.label)})`; body = it.step.ch==='call'?taskCall(it,all):it.step.ch==='email'?taskEmail(it,all):taskLi(it,all); }
+    else if (em.length){ why=`${em.length} email${em.length>1?'s':''} due`; body=`<div class="task"><div><b>Send today's emails</b><br><span class="small muted">${em.slice(0,3).map(x=>esc(x.c.name)).join(', ')}${em.length>3?` and ${em.length-3} more`:''}</span></div><div class="small muted">No call is in its best window right now, so this is a good time to send.</div><div class="outs">${all?'':`<button class="btn primary sm" data-act="gmailOpen">Review &amp; send from Gmail</button>`}<button class="btn sm" data-act="jump" data-target="sec-emails">See the list</button></div></div>`; }
+    else if (li.length){ why=`${li.length} LinkedIn touch${li.length>1?'es':''} due`; body=taskLi(li[0],all); }
+    else if (m.calls.length){ const c0=m.calls.find(x=>x.due>=t); if (c0){ why=esc(c0.w?.label||'next call'); body=taskCall(c0,all); } }
+  }
+  if (!body) return `<div class="nextup"><div class="nu-h"><b>Next up</b><span class="muted">Nothing due right now. Start new contacts from the queue, or work ahead.</span></div></div>`;
+  return `<div class="nextup" id="sec-next"><div class="nu-h"><b>Next up</b><span class="muted">${why}</span></div>${body}</div>`;
 }
 /* ---------- Focus mode: one task at a time, keyboard first ---------- */
 const FOCUS_KEYS = {
@@ -3052,6 +3109,8 @@ function renderSchedEditor(presetSel){
 
 /* ---------- Leads tab ---------- */
 /* Saved views on the Leads tab: one click instead of setting several filters */
+/* 2.7.0: eight views as buttons; the rest sit in "More views" (only those with contacts in them). */
+const MAIN_VIEWS = ['all','notStarted','primeNew','active','hot','quiet','liT1','rfpLeads'];
 const LEAD_VIEWS = [
   ['all','All', ()=>true],
   ['primeNew','Prime, not started', c=>c.status==='New' && acctSize(company(c)).band==='prime'],
@@ -3107,7 +3166,10 @@ function renderLeads(){
   const states=[...new Set(Object.values(DB.companies).map(c=>normState(c.state)).filter(Boolean))].sort();
   const zchips=['ET','CT','MT','AZ','PT','??'].map(z=>`<button class="chipbtn ${f.zones.has(z)?'on':''}" data-act="zone" data-zone="${z}">${z==='??'?'Unknown':ZONES[z].label}</button>`).join('');
   const base=DB.contacts.filter(c=>f.owner==='any' || (f.owner==='mine' ? (s.currentRep==='all' || c.owner===s.currentRep) : c.owner===f.owner));
-  let h = `<div class="seg leadviews"><button class="btn sm primary" data-act="addLead" title="Referrals, inbound and one-offs">+ Add lead</button>${LEAD_VIEWS.map(([k,l,fn])=>{ const n=base.filter(fn).length; return (k==='all'||n||f.view===k) ? `<button class="chipbtn ${(f.view||'all')===k?'on':''}" data-act="leadView" data-v="${k}">${l} <b>${n}</b></button>` : ''; }).join('')}</div>
+  let h = `<div class="seg leadviews"><button class="btn sm primary" data-act="addLead" title="Referrals, inbound and one-offs">+ Add lead</button>${(()=>{ const cur=f.view||'all', cnt=Object.fromEntries(LEAD_VIEWS.map(([k,,fn])=>[k, base.filter(fn).length]));
+    const main=LEAD_VIEWS.filter(([k])=>MAIN_VIEWS.includes(k) || k===cur), more=LEAD_VIEWS.filter(([k])=>!MAIN_VIEWS.includes(k) && k!==cur && cnt[k]);
+    return main.map(([k,l])=>`<button class="chipbtn ${cur===k?'on':''}" data-act="leadView" data-v="${k}">${l} <b>${cnt[k]}</b></button>`).join('')
+      + (more.length?`<select class="chipsel" data-lview="1" aria-label="More saved views"><option value="">More views (${more.length})</option>${more.map(([k,l])=>`<option value="${k}">${esc(l)} (${cnt[k]})</option>`).join('')}</select>`:''); })()}</div>
   <div class="filters">
     <input type="search" placeholder="Search name, company, email" data-filter="q" value="${esc(f.q)}" style="min-width:220px">
     <select data-filter="owner"><option value="mine" ${f.owner==='mine'?'selected':''}>${s.currentRep==='all'?'Both reps':'Mine'}</option><option value="any" ${f.owner==='any'?'selected':''}>Everyone</option>${s.reps.map(r=>`<option value="${r.id}" ${f.owner===r.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>
@@ -3288,8 +3350,13 @@ const SET_SHORT = {'RFP Engine':'RFP Engine','Gmail sending':'Gmail sending','Li
 function renderSettings(){
   let i=0; const secs=[];
   const body=renderSettingsBody().replace(/<div class="card"([^>]*)><h3 style="margin-top:0">([^<]*)/g, (m0, attrs, title)=>{ const id='set-'+(i++); const key=Object.keys(SET_SHORT).find(k=>title.startsWith(k)); secs.push([id, SET_SHORT[key]||title]); return `<div class="card" id="${id}"${attrs}><h3 style="margin-top:0">${title}`; });
-  return `<div class="setwrap"><nav class="setnav">${secs.map(([id,l])=>`<button class="setlink" data-act="jump" data-target="${id}">${esc(l)}</button>`).join('')}</nav><div class="setbody">${body}</div></div>`;
+  /* 2.7.0: Everyday (what a rep changes) and Admin (set once). */
+  const g=UI.setGroup||'everyday', parts=body.split(/(?=<div class="card" id="set-\d+")/), keep=[];
+  for (const p of parts){ const m=p.match(/^<div class="card" id="(set-\d+)"/); if (!m){ keep.push(p); continue; } const lab=(secs.find(x=>x[0]===m[1])||[])[1]||''; if ((ADMIN_SET.includes(lab)?'admin':'everyday')===g) keep.push(p); }
+  const shown=secs.filter(([,l])=>(ADMIN_SET.includes(l)?'admin':'everyday')===g);
+  return `<div class="seg" style="margin-bottom:10px"><button class="chipbtn ${g==='everyday'?'on':''}" data-act="setGroup" data-g="everyday">Everyday</button><button class="chipbtn ${g==='admin'?'on':''}" data-act="setGroup" data-g="admin">Admin (set once)</button></div><div class="setwrap"><nav class="setnav">${shown.map(([id,l])=>`<button class="setlink" data-act="jump" data-target="${id}">${esc(l)}</button>`).join('')}</nav><div class="setbody">${keep.join('')}</div></div>`;
 }
+const ADMIN_SET = ['Sprint and nurture','Call and email windows','HubSpot','Closed-lost timing','Scoring and account size','RFP Engine','Gmail sending'];
 function renderSettingsBody(){
   const s=DB.settings, w=s.windows;
   const winInp=(k,l)=>`<label>${l}<input type="text" data-win="${k}" value="${esc(w[k])}"></label>`;
@@ -3384,14 +3451,16 @@ function bizDaysIn(list, from, to){
 }
 function weekdaysBetween(a, b){ let n=0; for (let d=a; d<=b; d=addDays(d,1)){ const w=parseYmd(d).getDay(); if (w && w<6) n++; } return n; }
 const meetingDate = c => c.status==='Discovery booked' ? (c.discoveryDate || lastTouch(c)?.date || '') : '';
+/* 2.7.0: dials that can't reach a person (automated HQ dialer, wrong or dead number, not in the directory) */
+const DEAD_DIAL = new Set(['Business dialer','Wrong number','Not in service','Not in dialer']);
 function kpiCompute(list, from, to){
-  const k={dials:0, live:0, vm:0, gk:0, emails:0, replies:0, optout:0, bounces:0, li:0, liAcc:0, liRep:0, liFol:0, liReq:0, convo:0, started:0, meetings:0, meetOpt3:0, meetOpt2:0, touched:0, reached:0};
+  const k={dead:0, dials:0, live:0, vm:0, gk:0, emails:0, replies:0, optout:0, bounces:0, li:0, liAcc:0, liRep:0, liFol:0, liReq:0, convo:0, started:0, meetings:0, meetOpt3:0, meetOpt2:0, touched:0, reached:0};
   for (const c of list){
     if (c.startDate && c.startDate>=from && c.startDate<=to && c.status!=='New') k.started++;
     const md=meetingDate(c); if (md && md>=from && md<=to){ k.meetings++; const o=optimal(company(c)); if (o===3) k.meetOpt3++; if (o>=2) k.meetOpt2++; }
     let any=false, resp=false;
     for (const t of allTouches(c)){ if (!t.date || t.date<from || t.date>to || t.outcome==='Skip') continue; any=true;
-      if (t.ch==='call'){ k.dials++; if (LIVE.has(t.outcome)) k.live++; if (CONVO.has(t.outcome)) k.convo++; if (t.outcome==='Left voicemail') k.vm++; if (/^Gatekeeper/.test(t.outcome)) k.gk++; }
+      if (t.ch==='call'){ k.dials++; if (LIVE.has(t.outcome)) k.live++; if (CONVO.has(t.outcome)) k.convo++; if (t.outcome==='Left voicemail') k.vm++; if (/^Gatekeeper/.test(t.outcome)) k.gk++; if (DEAD_DIAL.has(t.outcome)) k.dead++; }
       else if (t.ch==='email'){ if (!String(t.step).startsWith('reply-')) k.emails++; if (t.outcome==='Replied'||t.outcome==='Meeting booked') k.replies++; if (t.outcome==='Opted out') k.optout++; }
       else { k.li++; if (t.outcome==='Accepted') k.liAcc++; if (t.outcome==='Replied') k.liRep++; if (t.outcome==='Followed') k.liFol++; if (t.outcome==='Follow requested') k.liReq++; }
       if (RESPONSE.has(t.outcome)) resp=true; }
@@ -3600,6 +3669,7 @@ function kpiSparks(m){
     reply: line(W.map(w=>rate(w.replies,w.emails)), 0, fp, ''),
     li: line(W.map(w=>w.liAcc), 0, f0, ''),
     started: line(W.map(w=>w.started), 0, f0, ''),
+    dead: line(W.map(w=>rate(w.dead,w.dials)), 0, fp, ''),
   };
 }
 function renderKpi(){
@@ -3609,10 +3679,11 @@ function renderKpi(){
   const SP=kpiSparks(m);
   const chips=KPI_PERIODS.map(([v,l])=>`<button class="chipbtn ${m.p===v?'on':''}" data-act="kpiPeriod" data-p="${v}">${l}</button>`).join('');
   let h = `<div class="filters"><div class="chips">${chips}</div><span class="small muted">${m.p==='all'?'All logged activity':`${prettyDate(m.from)} to ${prettyDate(m.to<todayStr()?m.to:todayStr())}`} · ${m.days} business day${m.days===1?'':'s'} · ${DB.settings.currentRep==='all'?'both reps':esc(repName(DB.settings.currentRep))}</span><div class="spacer"></div><button class="btn" data-act="kpiExport">Download KPI report (.xlsx)</button></div>`;
-  const V=UI.kpi.view||'summary'; h += `<div class="seg kpitabs">${[['summary','Summary'],['scorecard','Playbook scorecard'],['steps','Cadence steps and hours'],['segments','Segments'],['added','Leads added']].map(([k,l])=>`<button class="chipbtn ${V===k?'on':''}" data-act="kpiView" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const V0=UI.kpi.view||'summary', V=V0==='summary'?'summary':'deep', isV=x=>V==='summary'?x==='summary':x!=='summary'; h += `<div class="seg kpitabs">${[['summary','This week'],['deep','Deep dive']].map(([k,l])=>`<button class="chipbtn ${V===k?'on':''}" data-act="kpiView" data-v="${k}">${l}</button>`).join('')}</div>`;
   if (V==='summary') h += `<div class="grid stats">
     ${card('Dials per day', perDay.toFixed(1), `${k.dials} dials · target ${caps.dials}/day`, perDay<caps.dials*0.8 && m.p!=='all' ? 'over' : '', SP.dials)}
     ${card('Live-answer rate', pct(k.live,k.dials), `${k.live} live · ${k.vm} voicemails · ${k.gk} gatekeepers`, '', SP.live)}
+    ${card('Dead dials', pct(k.dead,k.dials), `${k.dead} of ${k.dials} dials hit an automated HQ line or a bad number`, k.dials>=20 && k.dead/k.dials>0.25 ? 'over' : '', SP.dead)}
     ${card('Conversations', k.convo, `phone conversations with the prospect · ${pct(k.convo,k.dials)} of dials`, '', SP.convo)}
     ${card('Discovery booked', k.meetings, k.meetings?`${(k.dials/k.meetings).toFixed(0)} dials and ${(k.touched/k.meetings).toFixed(1)} contacts per discovery call`:`${k.touched} contacts worked`, '', SP.meet)}
     ${card('Email reply rate', pct(k.replies,k.emails), `${k.replies} of ${k.emails} · bounce ${pct(k.bounces,k.emails)}${k.optout?` · ${k.optout} opt-outs`:''}`, k.emails>=20 && k.bounces/k.emails>0.02 ? 'over' : '', SP.reply)}
@@ -3622,7 +3693,7 @@ function renderKpi(){
   const pc=m.pace, prog=pc.goal?Math.min(100,Math.round(100*pc.mtd/pc.goal)):0, expPos=pc.goal?Math.min(100,Math.round(100*pc.expected/pc.goal)):0;
   const box=(label,n,sub)=>`<div class="card" style="flex:1;min-width:150px;text-align:center"><span class="small muted">${label}</span><b style="display:block;font-size:24px">${n}</b><span class="small muted">${sub}</span></div>`;
   const arrow=r=>`<div style="align-self:center;text-align:center;min-width:70px"><span class="small muted">→</span><br><b>${r}</b></div>`;
-  if (V==='scorecard'){ const S=m.sop; h += `<h2>SOP measures</h2><p class="small muted" style="margin-top:-4px">SOP 9: activity is the input; conversations and meetings are the result. For the period above.</p>
+  if (isV('scorecard')){ const S=m.sop; h += `<h2>SOP measures</h2><p class="small muted" style="margin-top:-4px">SOP 9: activity is the input; conversations and meetings are the result. For the period above.</p>
     <div class="tablewrap"><table><thead><tr><th>Measure</th><th>This period</th><th>Why it matters</th></tr></thead><tbody>
     <tr><td><b>Conversations</b></td><td>${S.convo} <span class="small muted">(${S.convoCalls} calls incl. brush-offs, ${S.emRep} email replies, ${S.liRep} LinkedIn replies)</span></td><td class="small">Shows whether lists and timing work</td></tr>
     <tr><td><b>LinkedIn DM replies</b></td><td>${S.liRep}${S.liMsg?` <span class="small muted">(${pct(S.liRep,S.liMsg)} of ${S.liMsg} messages sent in the period)</span>`:''}</td><td class="small">Shows whether the LinkedIn messages land</td></tr>
@@ -3631,7 +3702,7 @@ function renderKpi(){
     <tr><td><b>Touch number a meeting was booked on</b></td><td>${S.touchAvg ? `average ${S.touchAvg.toFixed(1)} · ${Object.entries(S.buckets).filter(([,v])=>v).map(([k,v])=>`${k}: ${v}`).join(', ')}` : '–'}</td><td class="small">Tells us if the 15-day sprint is the right length</td></tr>
     <tr><td><b>Brush-off to meeting</b></td><td>${S.bo ? `${pct(S.boBooked,S.bo)} <span class="small muted">(${S.boBooked} of ${S.bo})</span>` : '–'}</td><td class="small">Tests the turnaround scripts</td></tr>
     </tbody></table></div>`; }
-  if (V==='scorecard') h += `<h2>Playbook scorecard</h2><p class="small muted" style="margin-top:-4px">The playbook's chain is calls → conversations → discovery calls → demos → agreements → first-year revenue. The first three links happen here; the rest are tracked in HubSpot once discovery is booked. Coach the weakest link, not just total activity.</p>
+  if (isV('scorecard')) h += `<h2>Playbook scorecard</h2><p class="small muted" style="margin-top:-4px">The playbook's chain is calls → conversations → discovery calls → demos → agreements → first-year revenue. The first three links happen here; the rest are tracked in HubSpot once discovery is booked. Coach the weakest link, not just total activity.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${box('Calls',k.dials,`${perDay.toFixed(1)} a day`)}${arrow(pct(k.convo,k.dials))}${box('Conversations',k.convo,'spoke with the prospect')}${arrow(pct(k.meetings,k.convo))}${box('Discovery booked',k.meetings,k.meetings?`${k.meetOpt3} at Optimal-3 accounts`:'none yet in this period')}</div>
     <div class="card" style="margin-top:8px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><b>This month: ${pc.mtd} of ${+pc.goal.toFixed(1)} discovery calls${DB.settings.currentRep==='all'?' (both reps)':''}</b><span class="small muted">Business day ${pc.bizSoFar} of ${pc.bizMonth} · on pace would be ${pc.expected.toFixed(1)} by today</span></div>
       <div style="position:relative;height:12px;border-radius:6px;background:var(--chip);margin:8px 0"><div style="height:12px;border-radius:6px;width:${prog}%;background:${pc.mtd>=pc.expected?'var(--good)':'var(--brand2)'}"></div><div title="On pace by today" style="position:absolute;top:-3px;left:${expPos}%;width:2px;height:18px;background:var(--ink)"></div></div>
@@ -3644,19 +3715,19 @@ function renderKpi(){
       <tr class="blk passive"><td>Few agreements</td><td>Price, missing stakeholders</td><td>Shut doors earlier; total-cost framing; 25K+ ops intro</td><td>Tracked in HubSpot</td></tr>
     </tbody></table></div>`;
   if (m.byRep && V==='summary'){ h += `<h2>By rep</h2><div class="tablewrap"><table><thead><tr><th>Rep</th><th>Dials/day</th><th>Live rate</th><th>Conversations</th><th>Emails</th><th>Reply rate</th><th>Started</th><th>Meetings</th></tr></thead><tbody>${m.byRep.map(r=>`<tr><td><b>${esc(r.label)}</b></td><td>${(r.dials/r.days).toFixed(1)}</td><td>${pct(r.live,r.dials)}</td><td>${r.convo}</td><td>${r.emails}</td><td>${pct(r.replies,r.emails)}</td><td>${r.started}</td><td><b>${r.meetings}</b></td></tr>`).join('')}</tbody></table></div><p class="small muted">Only shows your teammate's work after you import their tracker.</p>`; }
-  if (V==='summary') h += `<h2>Weekly trend</h2><div class="tablewrap"><table><thead><tr><th>Week of</th><th>Dials</th><th>Live rate</th><th>Conversations</th><th>Emails</th><th>Replies</th><th>Started</th><th>Meetings</th></tr></thead><tbody>${m.weeks.map(w=>`<tr><td>${w.label}</td><td>${w.dials}</td><td>${pct(w.live,w.dials)}</td><td>${w.convo}</td><td>${w.emails}</td><td>${w.replies}</td><td>${w.started}</td><td><b>${w.meetings}</b></td></tr>`).join('')}</tbody></table></div>`;
+  if (V==='summary') h += `<h2>Weekly trend</h2><div class="tablewrap"><table><thead><tr><th>Week of</th><th>Dials</th><th>Dead dials</th><th>Live rate</th><th>Conversations</th><th>Emails</th><th>Replies</th><th>Started</th><th>Meetings</th></tr></thead><tbody>${m.weeks.map(w=>`<tr><td>${w.label}</td><td>${w.dials}</td><td>${pct(w.dead,w.dials)}</td><td>${pct(w.live,w.dials)}</td><td>${w.convo}</td><td>${w.emails}</td><td>${w.replies}</td><td>${w.started}</td><td><b>${w.meetings}</b></td></tr>`).join('')}</tbody></table></div>`;
   const stepsShown=m.steps.filter(r=>r.done || r.track===TRACK_LABEL.cold);
-  if (V==='steps') h += `<h2>Which touches get responses</h2><p class="small muted" style="margin-top:-4px">For each cadence step: how often it was done in this period, how often the prospect responded on that touch (for LinkedIn, an accepted request counts), and how many meetings came from contacts whose first response was on that step. Use this to decide which email steps to cut.</p>
+  if (isV('steps')) h += `<h2>Which touches get responses</h2><p class="small muted" style="margin-top:-4px">For each cadence step: how often it was done in this period, how often the prospect responded on that touch (for LinkedIn, an accepted request counts), and how many meetings came from contacts whose first response was on that step. Use this to decide which email steps to cut.</p>
     <div class="tablewrap"><table><thead><tr><th>Track</th><th>Day</th><th>Step</th><th>Done</th><th>Responses</th><th>Rate</th><th>Meetings started here</th></tr></thead><tbody>${stepsShown.map(r=>`<tr><td class="small">${esc(r.track)}</td><td>${r.day}</td><td>${esc(r.label)}${r.done>=30&&!r.resp?' <span class="tag warn">No responses in 30+</span>':''}</td><td>${r.done}</td><td>${r.resp}</td><td>${pct(r.resp,r.done)}</td><td>${r.meet||''}</td></tr>`).join('')}</tbody></table></div>`;
-  if (V==='steps') h += `<h2>Live-answer rate by the prospect's local hour</h2><p class="small muted" style="margin-top:-4px">Tests your call windows (now ${esc(DB.settings.windows.call)} their time) against your own dials.${m.hours.skipped?` ${m.hours.skipped} dials left out because they came from a run-sheet import (no real call time) or had no time zone.`:''} Rates on fewer than 20 dials are shown faded.</p>
+  if (isV('steps')) h += `<h2>Live-answer rate by the prospect's local hour</h2><p class="small muted" style="margin-top:-4px">Tests your call windows (now ${esc(DB.settings.windows.call)} their time) against your own dials.${m.hours.skipped?` ${m.hours.skipped} dials left out because they came from a run-sheet import (no real call time) or had no time zone.`:''} Rates on fewer than 20 dials are shown faded.</p>
     <div class="tablewrap"><table><thead><tr><th>Their time</th><th>Dials</th><th>Live</th><th>Rate</th><th style="width:40%"></th></tr></thead><tbody>${(()=>{ const max=Math.max(0.01,...m.hours.rows.filter(r=>r.dials).map(r=>r.live/r.dials)); return m.hours.rows.map(r=>`<tr class="${r.dials<20?'blk passive':''}"><td>${r.label}${inWin(r.h+0.5, W.call.best)?' <span class="win best">best window</span>':''}</td><td>${r.dials}</td><td>${r.live}</td><td>${pct(r.live,r.dials)}</td><td>${r.dials?`<div style="height:10px;border-radius:5px;background:var(--brand);opacity:${r.dials<20?.35:1};width:${Math.round(100*Math.min(1,(r.live/r.dials)/max))}%"></div>`:''}</td></tr>`).join(''); })()}</tbody></table></div>`;
   const grp=(title, note, rows)=>`<h2>${title}</h2>${note?`<p class="small muted" style="margin-top:-4px">${note}</p>`:''}${rows.length?`<div class="tablewrap"><table><thead><tr><th></th><th>Contacts worked</th><th>Dials</th><th>Live rate</th><th>Reply rate</th><th>Reached</th><th>Meetings</th><th>Meetings per 100 contacts</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.label)}</b></td><td>${r.touched}</td><td>${r.dials}</td><td>${pct(r.live,r.dials)}</td><td>${pct(r.replies,r.emails)}</td><td>${pct(r.reached,r.touched)}</td><td>${r.meetings}</td><td>${r.touched?(100*r.meetings/r.touched).toFixed(1):'–'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No activity in this period.</div>'}`;
-  if (V==='segments') h += grp('By account size (est. annual check spend)', `Prime is ${money(DB.settings.spend.primeMin)}–${money(DB.settings.spend.primeMax)} a year at $${DB.settings.spend.pricePerCheck} a check. Prime accounts get the Mid-sized green light; if they book best, the targeting is working.`, m.spend);
-  if (V==='segments') h += grp('By Optimal score', 'If the score works, higher scores should reach and book more often.', m.opt);
-  if (V==='segments') h += grp('Closed-lost win-backs by loss reason', 'Which loss reasons come back. Grouped by the reason that picks the script.', m.lossRsn);
-  if (V==='segments') h += grp('By lead source', 'Closed-lost win-backs next to new and old leads.', m.source);
-  if (V==='segments') h += grp('By persona', '', m.persona);
-  if (V==='added'){ const A=m.added, N=A.need, gap=N.last4-N.needLong, row=(r,label)=>`<tr><td><b>${esc(label??r.label)}</b></td><td>${r.added}</td><td>${r.callable} <span class="small muted">${pct(r.callable,r.added)}</span></td><td>${r.started}</td><td>${r.reached} <span class="small muted">${pct(r.reached,r.started)}</span></td><td><b>${r.booked}</b></td><td>${r.added?(100*r.booked/r.added).toFixed(1):'–'}</td></tr>`;
+  if (isV('segments')) h += grp('By account size (est. annual check spend)', `Prime is ${money(DB.settings.spend.primeMin)}–${money(DB.settings.spend.primeMax)} a year at $${DB.settings.spend.pricePerCheck} a check. Prime accounts get the Mid-sized green light; if they book best, the targeting is working.`, m.spend);
+  if (isV('segments')) h += grp('By Optimal score', 'If the score works, higher scores should reach and book more often.', m.opt);
+  if (isV('segments')) h += grp('Closed-lost win-backs by loss reason', 'Which loss reasons come back. Grouped by the reason that picks the script.', m.lossRsn);
+  if (isV('segments')) h += grp('By lead source', 'Closed-lost win-backs next to new and old leads.', m.source);
+  if (isV('segments')) h += grp('By persona', '', m.persona);
+  if (isV('added')){ const A=m.added, N=A.need, gap=N.last4-N.needLong, row=(r,label)=>`<tr><td><b>${esc(label??r.label)}</b></td><td>${r.added}</td><td>${r.callable} <span class="small muted">${pct(r.callable,r.added)}</span></td><td>${r.started}</td><td>${r.reached} <span class="small muted">${pct(r.reached,r.started)}</span></td><td><b>${r.booked}</b></td><td>${r.added?(100*r.booked/r.added).toFixed(1):'–'}</td></tr>`;
     h += `<h2>Leads added</h2><p class="small muted" style="margin-top:-4px">By the date each lead went into the app (import, + Add lead or a referral), and what has happened to them since. Lead type is the Source on the lead. Follows Working as and the period above.</p>
     <div class="grid stats">${card('Added in this period', A.total.added, `${A.total.callable} with a phone · ${A.total.started} started`)}${card('Added a week (last 4 weeks)', N.last4.toFixed(0), `need about ${Math.round(N.needLong)} a week`, gap<-0.5?'over':'')}${card('Callable leads waiting', N.waitCall, N.perDay?`about ${N.days.toFixed(1)} business days of starts at ${N.perDay} a day`:'')}</div>
     <div class="card" style="margin-top:8px"><b>How many leads your dial target needs</b> <span class="tag warn small">not in playbook, review</span><p class="small" style="margin:6px 0 0">${N.wkDials} dials a week${N.nReps>1?` (both reps)`:''} at ${DB.settings.connectRate}% live answers: each new lead gives about <b>${N.perLead.toFixed(1)} dials</b> over its sprint and nurture rounds, so you need about <b>${Math.round(N.needLong)} new callable leads a week</b> once nurture is running, and about <b>${Math.round(N.needRamp)} a week</b> for the first month (nurture calls start two weeks after each sprint). You've added about <b>${N.last4.toFixed(0)} a week</b> over the last 4 weeks${gap<-0.5?`, about ${Math.round(-gap)} a week short`:gap>0.5?', enough to keep up':''}. The start queue holds ${N.waiting} lead${N.waiting===1?'':'s'}, ${N.waitCall} with a phone number.</p></div>
@@ -3700,6 +3771,21 @@ function exportKpi(){
 }
 
 /* ---------- Contact drawer ---------- */
+/* 2.7.0 contact timeline: touches and dated notes in one list, newest first. */
+const CH_ICON = {call:'☎', email:'✉', linkedin:'in', note:'✎'};
+function touchLine(c, t){ return `<div>${prettyDate(t.date)} · ${esc(CH_LABEL[t.ch]||t.ch)} · ${esc(t.label)} → <b>${esc(t.outcome)}</b>${t.replyDate&&t.replyDate!==t.date?` <span class="small muted">(reply logged ${prettyDate(t.replyDate)})</span>`:''}${t.autoReply?` <span class="tag warn">${esc(t.autoReply)}</span>`:''}${t.ch==='email'&&t.outcome==='Sent'&&!t.archived?` <button class="btn sm" data-act="replyOpen" data-id="${c.id}">Replied?</button>`:''}${t.archived?' <span class="small muted">(earlier cadence)</span>':''}${t.ch==='email'&&t.outcome==='Sent'&&!t.archived?` <button class="btn sm" data-act="bounceOpen" data-id="${c.id}" data-step="${esc(t.step)}">Bounced?</button>`:''}</div>`; }
+function noteEvents(c){ const out=[], today=todayStr(), y=+today.slice(0,4);
+  for (const ln of String(c.notes||'').split('\n')){ const m=ln.match(/^([A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}) · ([^:]{1,40}): (.*)$/) || ln.match(/^([A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}): (.*)$/); if (!m) continue;
+    let d=new Date(`${m[1].slice(5)} ${y}`); if (isNaN(d)) continue; let ds=ymd(d); if (ds>today){ d.setFullYear(y-1); ds=ymd(d); }
+    out.push({date:ds, at:'', kind:'note', label:m.length===4?m[2]:'Note', text:m.length===4?m[3]:m[2]}); }
+  return out; }
+function timelineHtml(c){
+  const ev=[...allTouches(c).map(t=>({date:t.date, at:t.at||'', kind:'touch', t})), ...noteEvents(c)]
+    .sort((a,b)=> a.date<b.date?1:a.date>b.date?-1 : (a.kind===b.kind ? (a.at<b.at?1:a.at>b.at?-1:0) : a.kind==='note'?-1:1));
+  if (!ev.length) return '<div class="muted small">Nothing yet.</div>';
+  const row=e=> e.kind==='touch' ? `<div class="tl"><span class="tl-i ${e.t.ch}" title="${esc(CH_LABEL[e.t.ch]||e.t.ch)}">${CH_ICON[e.t.ch]||'•'}</span><div>${touchLine(c,e.t)}</div></div>`
+    : `<div class="tl"><span class="tl-i note" title="Note">${CH_ICON.note}</span><div>${prettyDate(e.date)} · <b>${esc(e.label)}</b>: ${esc(e.text)}</div></div>`;
+  const N=8; return `<div class="hist tline">${ev.slice(0,N).map(row).join('')}${ev.length>N?`<details><summary class="small muted" style="cursor:pointer;margin:4px 0">Show ${ev.length-N} older</summary>${ev.slice(N).map(row).join('')}</details>`:''}</div>`; }
 function renderDrawer(){
   const host=$('#drawerHost'); const c=UI.drawer && DB.contacts.find(x=>x.id===UI.drawer);
   if (!c){ host.innerHTML=''; return; }
@@ -3726,6 +3812,7 @@ function renderDrawer(){
     ${n?`<div class="card" style="margin-bottom:12px"><b>Next:</b> ${esc(n.step.label)} · ${prettyDate(n.due)}</div>`:''}
     <h3>Call-backs</h3>${pendingRecalls(c).length?`<div class="hist">${pendingRecalls(c).map(r=>`<div>${prettyDate(r.date)} · <b>${fmtHour(hrs(r.time))}</b> your time (their ${esc(r.their)})${r.note?' · '+esc(r.note):''} <button class="btn sm" data-act="recall" data-id="${c.id}" data-rid="${r.id}" data-out="Reschedule">Reschedule</button> <button class="btn sm bad" data-act="recall" data-id="${c.id}" data-rid="${r.id}" data-out="Cancel">Cancel</button></div>`).join('')}</div>`:'<div class="small muted">None scheduled.</div>'}
     <button class="btn sm" data-act="newCallback" data-id="${c.id}" style="margin-top:6px">Schedule call-back</button>
+    <h3>Timeline <span class="small muted" style="font-weight:500">${allTouches(c).length} touch${allTouches(c).length===1?'':'es'}</span></h3>${timelineHtml(c)}
     <h3>Contact</h3><div class="fields">
       ${inp('name','Name')}${inp('title','Title')}<label>Email ${c.email?`<button class="btn sm copy" data-act="copy" data-text="${esc(c.email)}">Copy</button>`:''}<input type="text" data-cf="email" value="${esc(c.email||'')}"></label>${inp('directPhone','Direct / mobile')}${inp('businessPhone','Business phone')}${inp('linkedin','LinkedIn URL')}
       <label>Owner<select data-cf="owner">${s.reps.map(r=>`<option value="${r.id}" ${c.owner===r.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
@@ -3773,7 +3860,6 @@ function renderDrawer(){
         <label class="chk"><input type="checkbox" data-sig="hrHiring" ${S.hrHiring?'checked':''}> Hiring HR or recruiters</label>${sinp('news','News','text',1)}${sinp('firstLine','Suggested first line','text',1)}</div>
       ${S.sources?`<p class="small muted" style="word-break:break-all">Sources: ${esc(S.sources)}</p>`:''}`; })()}
     <p class="small muted">Higher-touch: values an account manager and proactive service. Organized: someone owns screening compliance and the process is written down. Changes apply to every contact at ${esc(co.name)}.</p>
-    <h3>Touch history (${allTouches(c).length})</h3><div class="hist">${allTouches(c).length?allTouches(c).slice().reverse().map(t=>`<div>${prettyDate(t.date)} · ${esc(CH_LABEL[t.ch]||t.ch)} · ${esc(t.label)} → <b>${esc(t.outcome)}</b>${t.replyDate&&t.replyDate!==t.date?` <span class="small muted">(reply logged ${prettyDate(t.replyDate)})</span>`:''}${t.autoReply?` <span class="tag warn">${esc(t.autoReply)}</span>`:''}${t.ch==='email'&&t.outcome==='Sent'&&!t.archived?` <button class="btn sm" data-act="replyOpen" data-id="${c.id}">Replied?</button>`:''}${t.archived?' <span class="small muted">(earlier cadence)</span>':''}${t.ch==='email'&&t.outcome==='Sent'&&!t.archived?` <button class="btn sm" data-act="bounceOpen" data-id="${c.id}" data-step="${esc(t.step)}">Bounced?</button>`:''}</div>`).join(''):'<div class="muted">No touches yet.</div>'}</div>
     ${c.lastContacted||c.priorStatus?`<p class="small muted">From import: last contacted ${esc(c.lastContacted||'?')} · prior status ${esc(c.priorStatus||'?')}</p>`:''}
     <div style="margin-top:16px"><button class="btn sm bad" data-act="deleteOne" data-id="${c.id}">Delete contact</button></div>
   </div>`;
@@ -4398,7 +4484,8 @@ document.addEventListener('click', e=>{
     case 'focusTop': UI.focus.i=0; render(); break;
     case 'focusCh': UI.focus={i:0, ch:el.dataset.ch}; render(); break;
     case 'scriptLib': UI.scriptLib=el.dataset.lib; render(); break;
-    case 'kpiView': UI.kpi.view=el.dataset.v; render(); break;
+    case 'setGroup': UI.setGroup=el.dataset.g; render(); break;
+    case 'kpiView': UI.kpi.view=el.dataset.v; if (el.dataset.v==='summary') UI.kpi.period='week'; render(); break;
     case 'leadView': UI.f.view=el.dataset.v; UI.selected.clear(); render(); break;
     case 'hsOverride': if (c){ c.hsOverride = el.dataset.v==='1'; touch(c); save(); render(); toast(c.hsOverride?'This lead can start despite the HubSpot match':'Held out of the queue again'); } break;
     case 'hsClear': if (confirm('Remove the HubSpot check list?')){ DB.hsList=null; save(); render(); toast('HubSpot check list removed'); } break;
@@ -4407,7 +4494,7 @@ document.addEventListener('click', e=>{
     case 'alertsOff': DB.settings.alerts.on=false; save(); render(); toast('Call-back alerts off'); break;
     case 'alertsTest': fireAlert({id:'test', time:fmt24(nowHrs()+((+DB.settings.alerts.lead||5)/60)), their:'their time', note:'test alert', c:DB.contacts.find(mine)||{name:'Test contact', companyKey:'', email:''}}); break;
     case 'leadViewGo': UI.f.view=el.dataset.v; UI.tab='leads'; render(); break;
-    case 'jump': { const t=document.getElementById(el.dataset.target); if (t) t.scrollIntoView({behavior:'smooth', block:'start'}); } break;
+    case 'jump': { const t=document.getElementById(el.dataset.target); if (t){ const d=t.closest('details.later'); if (d && !d.open){ d.open=true; UI.laterOpen=true; } t.scrollIntoView({behavior:'smooth', block:'start'}); } } break;
     case 'clearAlso': if (c){ c.alsoOn=''; touch(c); save(); render(); } break;
     case 'snooze': if (c){ c.revisitDate=addDays(todayStr(),30); touch(c); save(); render(); } break;
     case 'deleteOne': if (c && confirm(`Delete ${c.name}? You can undo right after.`)){ UI.trash={items:[c], at:Date.now()}; DB.contacts=DB.contacts.filter(x=>x!==c); UI.drawer=null; save(); render(); } break;
@@ -4546,6 +4633,7 @@ document.addEventListener('change', async e=>{
   if (d.rate){ DB.settings.rates[d.rate]=Math.max(1,+el.value||1); save(); return; }
   if (d.mid){ DB.settings.mid[d.mid]=Math.max(0,+el.value||0); save(); return; }
   if (d.win){ const v=el.value; if (v.trim() && !parseWins(v).length){ toast('Could not read that range. Try 8-11, 16-17'); return; } DB.settings.windows[d.win]=v; buildWindows(); save(); toast('Windows updated'); return; }
+  if (d.lview && el.value){ UI.f.view=el.value; UI.selected.clear(); render(); return; }
   if (d.set){ DB.settings[d.set] = el.type==='checkbox' ? el.checked : el.type==='number' ? Math.max(1,+el.value||1) : el.value; save(); return; }
   const c = UI.drawer && DB.contacts.find(x=>x.id===UI.drawer);
   if (c && d.cf2){ c[d.cf2]=el.checked; touch(c); save(); render(); return; }
